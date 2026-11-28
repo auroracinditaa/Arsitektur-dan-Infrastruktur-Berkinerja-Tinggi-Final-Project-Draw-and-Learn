@@ -1,0 +1,22 @@
+# Downloaded data (python download_data.py fetches it again)
+data/
+
+# The upstream app is cloned, not copied (see README)
+third_party/
+
+# Run outputs: benchmark CSVs, accuracy files, game logs, the class leaderboard (players' names)
+results/
+
+# Training by-products; only the final model is kept in the repo
+models/*
+!models/quickdraw_345_final.pt
+
+# One-off Colab paste cells (contain packed copies of old code)
+notebooks/colab_*_cell.py
+notebooks/team_message.txt
+
+# Python / OS
+__pycache__/
+*.pyc
+.DS_Store
+.ipynb_checkpoints/

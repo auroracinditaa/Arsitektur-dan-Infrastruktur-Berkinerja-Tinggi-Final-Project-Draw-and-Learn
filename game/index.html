@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Draw &amp; Learn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fff8ec;
+    --ink: #2b2240;
+    --muted: #7a6f8c;
+    --card: #ffffff;
+    --line: #eadfca;
+    --sun: #ffc93c;
+    --berry: #ff5d73;
+    --sky: #3fa7ff;
+    --leaf: #2ec27e;
+    --grape: #7b5cff;
+    --shadow: 0 4px 0 rgba(43, 34, 64, .12);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow-x: hidden; }
+  body {
+    background: var(--paper);
+    background-image: radial-gradient(#f1e4cc 1.2px, transparent 1.2px);
+    background-size: 22px 22px;
+    color: var(--ink);
+    font: 16px/1.4 Nunito, system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3, .display { font-family: Fredoka, Nunito, sans-serif; margin: 0; }
+  button {
+    font: 600 18px Fredoka, sans-serif; border: 0; border-radius: 14px; padding: 12px 20px;
+    cursor: pointer; color: var(--ink); background: var(--card); box-shadow: var(--shadow), inset 0 0 0 2px var(--line);
+    transition: transform .08s;
+  }
+  button:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(43,34,64,.12), inset 0 0 0 2px var(--line); }
+  button.primary { background: var(--sun); box-shadow: 0 4px 0 #d9a21b; }
+  button.primary:active { box-shadow: 0 2px 0 #d9a21b; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 16px; min-height: 100%; display: flex; flex-direction: column; }
+  .screen { display: none; flex: 1; flex-direction: column; gap: 16px; }
+  .screen.on { display: flex; }
+
+  /* start */
+  .hero { text-align: center; padding: 24px 0 8px; }
+  .logo { font-size: clamp(44px, 9vw, 76px); font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .logo span:nth-child(1) { color: var(--berry); } .logo span:nth-child(2) { color: var(--sun); }
+  .logo span:nth-child(3) { color: var(--sky); }
+  .tagline { color: var(--muted); margin-top: 10px; font-size: 18px; }
+  .panel { background: var(--card); border-radius: 22px; padding: 20px; box-shadow: var(--shadow), inset 0 0 0 2px var(--line); }
+  .start-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; }
+  label.field { display: block; font-weight: 800; margin-bottom: 6px; }
+  input[type=text] {
+    width: 100%; font: 600 22px Fredoka, sans-serif; padding: 12px 14px; border-radius: 14px;
+    border: 2px solid var(--line); background: var(--paper); color: var(--ink); outline: none;
+  }
+  input[type=text]:focus { border-color: var(--sky); }
+  .modes { display: flex; gap: 10px; margin: 16px 0 20px; }
+  .modes button { flex: 1; font-size: 16px; padding: 10px; }
+  .modes button.sel { background: var(--sky); color: #fff; box-shadow: 0 4px 0 #2a7fcc; }
+  .big { width: 100%; font-size: 24px; padding: 16px; }
+  .how { margin: 0; padding-left: 20px; color: var(--muted); }
+  .how li { margin: 4px 0; }
+  .board-list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .board-list li { display: flex; gap: 10px; padding: 7px 4px; border-bottom: 2px dashed var(--line); font-weight: 600; }
+  .board-list li:last-child { border-bottom: 0; }
+  .board-list .rk { width: 28px; color: var(--muted); }
+  .board-list .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .board-list .me { color: var(--grape); }
+  .empty { color: var(--muted); padding: 8px 4px; }
+
+  /* play */
+  .topbar { display: flex; align-items: center; gap: 12px; }
+  .chip { background: var(--card); border-radius: 999px; padding: 6px 14px; font: 600 18px Fredoka, sans-serif; box-shadow: var(--shadow), inset 0 0 0 2px var(--line); white-space: nowrap; }
+  .timer { flex: 1; height: 14px; border-radius: 999px; background: #efe4cf; overflow: hidden; }
+  .timer > div { height: 100%; width: 100%; background: var(--leaf); border-radius: 999px; transition: background .3s; }
+  .play-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; flex: 1; }
+  .prompt { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .prompt .lead { color: var(--muted); font: 600 20px Fredoka, sans-serif; }
+  .prompt .word { font: 700 clamp(34px, 6vw, 52px) Fredoka, sans-serif; color: var(--grape); line-height: 1; }
+  .prompt .hint { font: 500 20px Fredoka, sans-serif; color: var(--muted); }
+  .canvas-box { position: relative; background: #fff; border-radius: 22px; box-shadow: var(--shadow), inset 0 0 0 3px var(--ink); overflow: hidden; aspect-ratio: 4 / 3; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+  .canvas-hint { position: absolute; inset: 0; display: grid; place-items: center; color: #c9bfd6; font: 600 24px Fredoka, sans-serif; pointer-events: none; }
+  .tools { display: flex; gap: 10px; }
+  .tools button { flex: 1; }
+  .side { display: flex; flex-direction: column; gap: 16px; }
+  .bot { display: flex; gap: 12px; align-items: flex-start; }
+  .bot-face { flex: none; width: 56px; height: 56px; border-radius: 18px; background: var(--grape); display: grid; place-items: center; box-shadow: 0 4px 0 #5a3fd6; }
+  .bubble { flex: 1; background: var(--card); border-radius: 18px; padding: 12px 14px; font: 600 20px Fredoka, sans-serif; box-shadow: var(--shadow), inset 0 0 0 2px var(--line); min-height: 56px; }
+  .guesses { display: flex; flex-direction: column; gap: 8px; }
+  .g { position: relative; background: var(--card); border-radius: 12px; padding: 8px 12px; font-weight: 800; overflow: hidden; box-shadow: inset 0 0 0 2px var(--line); display: flex; justify-content: space-between; }
+  .g .bar { position: absolute; inset: 0 auto 0 0; background: #e9e2ff; z-index: 0; transition: width .2s; }
+  .g span { position: relative; z-index: 1; }
+  .g.hit { box-shadow: inset 0 0 0 3px var(--leaf); }
+  .g.hit .bar { background: #c9f2dc; }
+  .speed { color: var(--muted); font-size: 14px; text-align: right; }
+
+  /* overlays */
+  .toast { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none;
+    background: var(--card); border-radius: 26px; padding: 22px 34px; text-align: center; box-shadow: 0 10px 0 rgba(43,34,64,.15), inset 0 0 0 3px var(--ink);
+    transition: transform .25s cubic-bezier(.2,1.6,.4,1), opacity .2s; z-index: 10; }
+  .toast.on { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  .toast h2 { font-size: 40px; }
+  .toast p { margin: 6px 0 0; font: 600 22px Fredoka, sans-serif; color: var(--muted); }
+  .tools button { padding: 12px 10px; font-size: 17px; }
+  .tools button.primary { flex: 1.6; }
+  .tools button:disabled { opacity: .5; cursor: default; }
+  .tools button.on { background: var(--sky); color: #fff; box-shadow: 0 4px 0 #2a7fcc; }
+  canvas.erase { cursor: none; }
+  .toast.bad { box-shadow: 0 10px 0 rgba(43,34,64,.15), inset 0 0 0 3px var(--berry); }
+  .toast.bad h2 { color: var(--berry); }
+  .toast.good h2 { color: var(--leaf); }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+  .confetti { position: fixed; top: -12px; width: 10px; height: 14px; border-radius: 3px; z-index: 9; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
+
+  /* end */
+  .end-head { text-align: center; padding-top: 12px; }
+  .final { font: 700 72px Fredoka, sans-serif; color: var(--berry); line-height: 1; margin-top: 6px; }
+  .learned { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .card-word { background: var(--card); border-radius: 16px; padding: 12px; box-shadow: var(--shadow), inset 0 0 0 2px var(--line); }
+  .card-word img { width: 100%; aspect-ratio: 4/3; object-fit: contain; background: #fff; border-radius: 10px; }
+  .card-word .w { font: 600 20px Fredoka, sans-serif; margin-top: 6px; }
+  .card-word .h { color: var(--muted); font-size: 14px; }
+  .card-word .r { font-weight: 800; font-size: 14px; }
+  .card-word .r.ok { color: var(--leaf); } .card-word .r.no { color: var(--berry); }
+  .end-actions { display: flex; gap: 12px; justify-content: center; }
+
+  @media (max-width: 760px) {
+    .start-grid, .play-grid { grid-template-columns: 1fr; }
+    .play-grid { align-content: start; flex: none; }
+    .side { flex-direction: column-reverse; }
+    .guesses { display: none; }
+    .bubble { font-size: 18px; }
+    .tools { flex-wrap: wrap; }
+    .tools button { flex: 1 1 22%; }
+    .tools button.primary { flex: 1 1 100%; order: 5; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- START -->
+  <section class="screen on" id="start">
+    <div class="hero">
+      <h1 class="logo"><span>Draw</span> <span>&amp;</span> <span>Learn</span></h1>
+      <div class="tagline">Draw the word. Can the computer guess it before time runs out?</div>
+    </div>
+    <div class="start-grid">
+      <div class="panel">
+        <label class="field" for="name">Your name</label>
+        <input id="name" type="text" maxlength="20" placeholder="e.g. Rara" autocomplete="off">
+        <div class="modes" role="group" aria-label="Word list">
+          <button id="mode-easy" class="sel" type="button">Easy words</button>
+          <button id="mode-all" type="button">All 345 words</button>
+        </div>
+        <button class="primary big" id="play">Play!</button>
+        <ol class="how" style="margin-top:16px">
+          <li>You get <b>6 words</b>, <b>30 seconds</b> each.</li>
+          <li>Draw it, then press <b>Finish drawing</b>. The computer says if it's right or wrong.</li>
+          <li>Wrong? Fix your drawing and press Finish again. Faster = more points!</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>Class leaderboard</h3>
+        <ul class="board-list" id="board-start"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAY -->
+  <section class="screen" id="play-screen">
+    <div class="topbar">
+      <div class="chip" id="round">1 / 6</div>
+      <div class="timer" aria-hidden="true"><div id="timer-bar"></div></div>
+      <div class="chip" id="score">0 pts</div>
+    </div>
+    <div class="play-grid">
+      <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+        <div class="prompt">
+          <span class="lead">Draw:</span>
+          <span class="word" id="word">cat</span>
+          <span class="hint" id="hint"></span>
+        </div>
+        <div class="canvas-box">
+          <canvas id="pad"></canvas>
+          <div class="canvas-hint" id="canvas-hint">Draw here</div>
+        </div>
+        <div class="tools">
+          <button id="clear" type="button">Clear</button>
+          <button id="undo" type="button" title="Undo (Ctrl/Cmd+Z)">↶ Undo</button>
+          <button id="eraser" type="button" aria-pressed="false" title="Rub out part of the drawing (E)">⌫ Eraser</button>
+          <button id="finish" class="primary" type="button">Finish drawing ✓</button>
+          <button id="skip" type="button">Skip word</button>
+        </div>
+      </div>
+      <div class="side">
+        <div class="bot">
+          <div class="bot-face" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 34 34"><rect x="5" y="9" width="24" height="18" rx="6" fill="#fff"/>
+              <circle cx="13" cy="18" r="2.6" fill="#2b2240"/><circle cx="21" cy="18" r="2.6" fill="#2b2240"/>
+              <rect x="15.5" y="3" width="3" height="6" rx="1.5" fill="#fff"/><circle cx="17" cy="3" r="2.5" fill="#ffc93c"/></svg>
+          </div>
+          <div class="bubble" id="bubble">I'm watching… start drawing!</div>
+        </div>
+        <div class="guesses" id="guesses"></div>
+        <div class="speed" id="speed"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section class="screen" id="end">
+    <div class="end-head">
+      <h2 id="end-title">Great drawing!</h2>
+      <div class="final" id="final">0</div>
+      <div class="tagline" id="end-sub">points</div>
+    </div>
+    <div class="panel">
+      <h3 style="margin-bottom:10px">Words you practised</h3>
+      <div class="learned" id="learned"></div>
+    </div>
+    <div class="panel">
+      <h3>Class leaderboard</h3>
+      <ul class="board-list" id="board-end"></ul>
+    </div>
+    <div class="end-actions">
+      <button class="primary big" style="width:auto" id="again">Play again</button>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"><h2 id="toast-title"></h2><p id="toast-sub"></p></div>
+
+<script>
+(() => {
+  const ROUNDS = 6, ROUND_SECONDS = 30, GUESS_EVERY_MS = 200;
+  // Anti-cheat: the drawing is scaled to full size before the AI looks at it, so a dot or a
+  // tiny scribble would otherwise be treated like a big drawing. Wait for real ink, and only
+  // count a guess as correct when the AI is reasonably sure.
+  const MIN_INK = 0.25;      // total line length, as a fraction of the canvas width
+  const MIN_SIZE = 0.15;     // longest side of the drawing, as a fraction of the canvas width
+  const $ = id => document.getElementById(id);
+  const show = id => document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+
+  let mode = 'easy', words = [], decoys = [], player = '';
+  try { player = localStorage.getItem('dal-name') || ''; } catch (e) {}
+  $('name').value = player;
+
+  // ---------------------------------------------------------------- leaderboard
+  function renderBoard(el, scores, me) {
+    el.innerHTML = '';
+    if (!scores.length) { el.innerHTML = '<li class="empty">No scores yet. Be the first!</li>'; return; }
+    scores.forEach((s, i) => {
+      const li = document.createElement('li');
+      if (me && s.name === me.name && s.score === me.score) li.className = 'me';
+      li.innerHTML = '<span class="rk"></span><span class="nm"></span><span class="sc"></span>';
+      li.children[0].textContent = (i + 1) + '.';
+      li.children[1].textContent = s.name;
+      li.children[2].textContent = s.score;
+      el.appendChild(li);
+    });
+  }
+  async function loadBoard() {
+    try { const r = await fetch('/api/leaderboard'); renderBoard($('board-start'), (await r.json()).scores); }
+    catch (e) { renderBoard($('board-start'), []); }
+  }
+  loadBoard();
+
+  $('mode-easy').onclick = () => { mode = 'easy'; $('mode-easy').classList.add('sel'); $('mode-all').classList.remove('sel'); };
+  $('mode-all').onclick = () => { mode = 'all'; $('mode-all').classList.add('sel'); $('mode-easy').classList.remove('sel'); };
+
+  // ---------------------------------------------------------------- drawing pad
+  const pad = $('pad'), ctx = pad.getContext('2d');
+  let strokes = [];          // list of strokes, each a list of [x, y] in canvas CSS pixels
+  let drawing = false, dirty = false;
+  let tool = 'pen', erasing = false, eraserAt = null, erasedSomething = false;
+  let history = [];          // snapshots of strokes, for Undo (lines, erasing and Clear)
+  const eraserRadius = () => Math.max(10, pad.getBoundingClientRect().width * 0.035);
+  function snapshot() {
+    history.push(strokes.map(s => s.map(p => p.slice())));
+    if (history.length > 60) history.shift();
+  }
+  // Fill in points every few pixels, so the eraser removes exactly the part it touches
+  // (a fast stroke can have points 20-40 px apart).
+  function densify(st, step = 3) {
+    if (st.length < 2) return st.map(p => p.slice());
+    const out = [st[0].slice()];
+    for (let i = 1; i < st.length; i++) {
+      const [x0, y0] = st[i - 1], [x1, y1] = st[i], n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step);
+      for (let k = 1; k <= n; k++) out.push([x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n]);
+    }
+    return out;
+  }
+  // Rub out every point within the eraser, sweeping from the previous eraser position;
+  // a stroke cut in the middle becomes two strokes. Leftover single points are dropped.
+  function eraseAt(p, prev) {
+    const R = eraserRadius(), from = prev || p;
+    const n = Math.max(1, Math.ceil(Math.hypot(p[0] - from[0], p[1] - from[1]) / (R / 2)));
+    const spots = Array.from({ length: n + 1 }, (_, k) => [from[0] + (p[0] - from[0]) * k / n, from[1] + (p[1] - from[1]) * k / n]);
+    const hit = q => spots.some(c => Math.hypot(q[0] - c[0], q[1] - c[1]) <= R);
+    const out = [];
+    let changed = false;
+    for (const st of strokes) {
+      if (!st.some(hit)) { out.push(st); continue; }
+      changed = true;
+      let run = [];
+      for (const q of st) {
+        if (hit(q)) { if (run.length > 1) out.push(run); run = []; }
+        else run.push(q);
+      }
+      if (run.length > 1) out.push(run);
+    }
+    if (changed) { strokes = out; dirty = true; erasedSomething = true; }
+  }
+  function setTool(t) {
+    tool = t;
+    $('eraser').classList.toggle('on', t === 'eraser');
+    $('eraser').setAttribute('aria-pressed', String(t === 'eraser'));
+    pad.classList.toggle('erase', t === 'eraser');
+    if (t !== 'eraser') eraserAt = null;
+    redraw();
+  }
+
+  function fitCanvas() {
+    const r = pad.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    pad.width = Math.round(r.width * dpr); pad.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    redraw();
+  }
+  function redraw() {
+    const r = pad.getBoundingClientRect();
+    ctx.clearRect(0, 0, r.width, r.height);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2b2240';
+    ctx.lineWidth = Math.max(4, r.width / 110);
+    for (const s of strokes) {
+      ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]);
+      if (s.length === 1) ctx.lineTo(s[0][0] + 0.1, s[0][1]);
+      for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]);
+      ctx.stroke();
+    }
+    $('canvas-hint').style.display = strokes.length ? 'none' : 'grid';
+    if (tool === 'eraser' && eraserAt) {
+      ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#3fa7ff'; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.arc(eraserAt[0], eraserAt[1], eraserRadius(), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+  }
+  function pos(e) { const r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  pad.addEventListener('pointerdown', e => {
+    if (!round.active) return;
+    pad.setPointerCapture(e.pointerId);
+    snapshot();
+    if (tool === 'eraser') {
+      erasing = true; erasedSomething = false; strokes = strokes.map(st => densify(st));
+      eraserAt = pos(e); eraseAt(eraserAt); redraw(); return;
+    }
+    drawing = true;
+    strokes.push([pos(e)]); dirty = true; redraw();
+  });
+  pad.addEventListener('pointermove', e => {
+    if (tool === 'eraser') {
+      const prev = eraserAt;
+      eraserAt = pos(e);
+      if (erasing) eraseAt(eraserAt, prev);
+      redraw();
+      return;
+    }
+    if (!drawing) return;
+    const p = pos(e), s = strokes[strokes.length - 1], q = s[s.length - 1];
+    if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 2) return;   // like the dataset's 1-2 px resampling
+    s.push(p); dirty = true; redraw();
+  });
+  const endStroke = () => {
+    if (drawing) { drawing = false; dirty = true; }
+    if (erasing) { erasing = false; if (!erasedSomething && history.length) { strokes = history.pop(); redraw(); } }
+  };
+  pad.addEventListener('pointerup', endStroke);
+  pad.addEventListener('pointercancel', endStroke);
+  pad.addEventListener('pointerleave', () => { if (tool === 'eraser' && !erasing) { eraserAt = null; redraw(); } });
+  window.addEventListener('resize', fitCanvas);
+
+  // Points for the server: [x, y, end_of_stroke], scaled into the 640x480 canvas the
+  // server's "upstream" path expects (the default "matched" path ignores the scale).
+  function enoughInk() {
+    const w = pad.getBoundingClientRect().width;
+    let len = 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const s of strokes) s.forEach((p, i) => {
+      if (i) len += Math.hypot(p[0] - s[i - 1][0], p[1] - s[i - 1][1]);
+      x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);
+    });
+    return len >= MIN_INK * w && Math.max(x1 - x0, y1 - y0) >= MIN_SIZE * w;
+  }
+
+  function pointsForServer() {
+    const r = pad.getBoundingClientRect(), k = Math.min(640 / r.width, 480 / r.height);
+    const out = [];
+    strokes.forEach((s, si) => s.forEach((p, i) => {
+      const last = i === s.length - 1 && (si < strokes.length - 1 || !drawing);
+      out.push([Math.round(p[0] * k), Math.round(p[1] * k), last ? 1 : 0]);
+    }));
+    return out;
+  }
+
+  // ---------------------------------------------------------------- game
+  const round = { active: false };
+  let game = null, timerId = null, guessId = null, inFlight = false, judging = false;
+  // Anonymous id per open page + the last round-trip time, for the live HPC panel (/stats).
+  const PLAYER = Math.random().toString(36).slice(2, 10);
+  let lastRtt = null;
+
+  async function startGame() {
+    player = $('name').value.trim() || 'Player';
+    try { localStorage.setItem('dal-name', player); } catch (e) {}
+    try {
+      const r = await fetch('/api/words?mode=' + mode);
+      const data = await r.json();
+      words = data.words; decoys = data.decoys || [];
+    } catch (e) { alert('Cannot reach the game server.'); return; }
+    const picks = [...words].sort(() => Math.random() - 0.5).slice(0, ROUNDS);
+    game = { picks, i: -1, score: 0, streak: 0, results: [] };
+    show('play-screen');
+    requestAnimationFrame(() => { fitCanvas(); nextRound(); });
+  }
+
+  function nextRound() {
+    game.i++;
+    if (game.i >= game.picks.length) return endGame();
+    const w = game.picks[game.i];
+    strokes = []; dirty = false; drawing = false; erasing = false; history = []; setTool('pen');
+    $('round').textContent = `${game.i + 1} / ${game.picks.length}`;
+    $('word').textContent = w.word;
+    $('hint').textContent = w.hint ? `(${w.hint})` : '';
+    $('bubble').textContent = "I'm watching… start drawing!";
+    $('guesses').innerHTML = ''; $('speed').textContent = '';
+    Object.assign(round, { active: true, word: w.word, hint: w.hint, t0: performance.now(), best: null, wrong: 0 });
+    judging = false; $('finish').disabled = false;
+    clearInterval(timerId); clearInterval(guessId);
+    timerId = setInterval(tick, 100);
+    guessId = setInterval(askServer, GUESS_EVERY_MS);
+    tick();
+  }
+
+  function secondsLeft() { return Math.max(0, ROUND_SECONDS - (performance.now() - round.t0) / 1000); }
+
+  function tick() {
+    const left = secondsLeft(), f = left / ROUND_SECONDS, bar = $('timer-bar');
+    bar.style.width = (f * 100) + '%';
+    bar.style.background = f > 0.5 ? 'var(--leaf)' : f > 0.25 ? 'var(--sun)' : 'var(--berry)';
+    if (left <= 0 && round.active) finishRound(false);
+  }
+
+  async function askServer() {
+    if (!round.active || !dirty || inFlight || !strokes.length) return;
+    if (!enoughInk()) { dirty = false; $('bubble').textContent = 'Keep drawing…'; $('guesses').innerHTML = ''; return; }
+    dirty = false; inFlight = true;
+    const target = round.word, t = performance.now();
+    try {
+      const r = await fetch('/api/guess', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ points: pointsForServer(), target, mode, player: PLAYER, rtt_ms: lastRtt }) });
+      const res = await r.json();
+      const ms = performance.now() - t;
+      lastRtt = Math.round(ms);
+      if (!round.active || round.word !== target) return;
+      showGuesses(res.guesses || [], ms, res);
+    } catch (e) {
+      $('bubble').textContent = 'I lost the connection…';
+    } finally { inFlight = false; }
+  }
+
+  const phrases = ["Hmm… is it {}?", "I see {}!", "Maybe {}?", "Looks like {}…", "Is that {}?"];
+  const article = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+
+  function showGuesses(gs, ms, res) {
+    const box = $('guesses'); box.innerHTML = '';
+    gs.forEach(g => {
+      const d = document.createElement('div');
+      d.className = 'g';
+      d.innerHTML = '<div class="bar"></div><span></span><span></span>';
+      d.children[0].style.width = Math.round(g.p * 100) + '%';
+      d.children[1].textContent = g.word;
+      d.children[2].textContent = Math.round(g.p * 100) + '%';
+      box.appendChild(d);
+    });
+    $('speed').textContent = `answered in ${Math.round(ms)} ms (server ${(res.render_ms + res.cnn_ms).toFixed(1)} ms)`;
+    if (!gs.length) return;
+    const top = gs[0].word;
+    if (decoys.includes(top)) {
+      $('bubble').textContent = `That's just a scribble! Draw a real ${round.word}.`; round.best = null; return;
+    }
+    // Live guesses are only for fun: nothing is scored until "Finish drawing".
+    if (round.best !== top) {
+      round.best = top;
+      $('bubble').textContent = phrases[Math.floor(Math.random() * phrases.length)].replace('{}', article(top));
+    }
+  }
+
+  // "Finish drawing": the only moment a drawing is judged.
+  async function finishDrawing() {
+    if (!round.active || judging) return;
+    if (!strokes.length || !enoughInk()) {
+      return wrongFeedback('Draw more first!', `Draw ${article(round.word)} before you press Finish.`, '');
+    }
+    judging = true; $('finish').disabled = true;
+    const target = round.word, t = performance.now();
+    try {
+      // The server judges with the same rules game_words.py measures (game_server.judge).
+      const r = await fetch('/api/judge', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ points: pointsForServer(), target, mode, player: PLAYER, rtt_ms: lastRtt }) });
+      const res = await r.json();
+      lastRtt = Math.round(performance.now() - t);
+      if (!round.active || round.word !== target) return;
+      const gs = res.guesses || [];
+      showGuesses(gs, performance.now() - t, res);
+      const top = gs.length ? gs[0].word : null;
+      const mine = gs.length ? ' My guesses: ' + gs.map(g => g.word).join(', ') + '.' : '';
+      if (res.verdict === 'correct') {
+        $('bubble').textContent = `Yes! That's ${article(target)}!`;
+        return finishRound(true, 'correct', 1);
+      }
+      if (res.verdict === 'close') {
+        $('bubble').textContent = `I almost said ${article(top)}, but I can see your ${target}!`;
+        return finishRound(true, 'close', res.close_points || 0.6);
+      }
+      round.wrong++;
+      if (res.verdict === 'almost') {
+        wrongFeedback('Almost!', `I can see a bit of ${article(target)}. Add one more detail!`, mine);
+      } else if (res.verdict === 'scribble') {
+        wrongFeedback('Oops ✗', `That looks like a scribble. Draw a real ${target}!`, mine);
+      } else {
+        wrongFeedback('Not yet ✗', `That looks more like ${article(top)} to me. What makes ${article(target)} different?`, mine);
+      }
+    } catch (e) {
+      $('bubble').textContent = 'I lost the connection…';
+    } finally {
+      judging = false;
+      if (round.active) $('finish').disabled = false;
+    }
+  }
+
+  function wrongFeedback(title, why, extra) {
+    $('bubble').textContent = why + extra;
+    toast(title, why, 'bad');
+    const box = document.querySelector('.canvas-box');
+    box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+    setTimeout(hideToast, 1600);
+  }
+
+  function finishRound(won, how, share) {
+    if (!round.active) return;
+    round.active = false; drawing = false; $('finish').disabled = true;
+    clearInterval(timerId); clearInterval(guessId);
+    const left = secondsLeft();
+    let pts = 0;
+    if (won) {
+      game.streak++;
+      const base = Math.max(50, 100 + Math.round(left * 10) - 30 * round.wrong);
+      pts = Math.round(base * share) + (game.streak > 1 ? 25 * (game.streak - 1) : 0);
+      game.score += pts;
+      confetti();
+      toast(how === 'close' ? 'Close enough 👍' : 'Correct ✓',
+            `+${pts} points${game.streak > 1 ? ` · streak ×${game.streak}` : ''}`, 'good');
+    } else {
+      game.streak = 0;
+      if (round.best) $('bubble').textContent = `I was thinking ${article(round.best)}. You'll get the next one!`;
+      toast(left <= 0 ? "Time's up!" : 'Skipped', `The word was “${round.word}”`, 'bad');
+    }
+    $('score').textContent = `${game.score} pts`;
+    game.results.push({ word: round.word, hint: round.hint, won, how, pts, img: pad.toDataURL('image/png') });
+    setTimeout(() => { hideToast(); nextRound(); }, 1700);
+  }
+
+  async function endGame() {
+    show('end');
+    $('final').textContent = game.score;
+    const wins = game.results.filter(r => r.won).length;
+    $('end-title').textContent = wins >= 5 ? 'Amazing artist!' : wins >= 3 ? 'Great drawing!' : 'Good try!';
+    $('end-sub').textContent = `points · ${wins} of ${game.results.length} words guessed`;
+    const box = $('learned'); box.innerHTML = '';
+    for (const r of game.results) {
+      const c = document.createElement('div'); c.className = 'card-word';
+      c.innerHTML = '<img alt=""><div class="w"></div><div class="h"></div><div class="r"></div>';
+      c.children[0].src = r.img; c.children[0].alt = 'Your drawing of ' + r.word;
+      c.children[1].textContent = r.word;
+      c.children[2].textContent = r.hint || '';
+      c.children[3].textContent = r.won ? `${r.how === 'close' ? 'Close enough!' : 'Guessed!'} +${r.pts}` : 'Not guessed';
+      c.children[3].className = 'r ' + (r.won ? 'ok' : 'no');
+      box.appendChild(c);
+    }
+    try {
+      const r = await fetch('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: player, score: game.score }) });
+      const res = await r.json();
+      renderBoard($('board-end'), res.scores, { name: player, score: game.score });
+    } catch (e) { renderBoard($('board-end'), []); }
+  }
+
+  // ---------------------------------------------------------------- effects
+  function toast(title, sub, kind) { const t = $('toast'); t.className = 'toast on' + (kind ? ' ' + kind : ''); $('toast-title').textContent = title; $('toast-sub').textContent = sub; }
+  function hideToast() { $('toast').classList.remove('on'); }
+  function confetti() {
+    const colors = ['#ff5d73', '#ffc93c', '#3fa7ff', '#2ec27e', '#7b5cff'];
+    for (let i = 0; i < 60; i++) {
+      const c = document.createElement('div'); c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = (1.2 + Math.random() * 1.3) + 's';
+      c.style.animationDelay = (Math.random() * 0.3) + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 3000);
+    }
+  }
+
+  $('play').onclick = startGame;
+  $('name').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
+  $('clear').onclick = () => { if (!round.active || !strokes.length) return; snapshot(); strokes = []; dirty = false; redraw(); $('guesses').innerHTML = ''; $('bubble').textContent = 'Fresh start!'; round.best = null; };
+  $('skip').onclick = () => finishRound(false, 'skip', 0);
+  $('finish').onclick = finishDrawing;
+  function undo() {
+    if (!round.active || drawing || erasing || !history.length) return;
+    strokes = history.pop(); dirty = true; redraw();
+    if (!strokes.length) { $('guesses').innerHTML = ''; $('bubble').textContent = 'Fresh start!'; round.best = null; }
+  }
+  $('undo').onclick = undo;
+  $('eraser').onclick = () => { if (round.active) setTool(tool === 'eraser' ? 'pen' : 'eraser'); };
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && $('play-screen').classList.contains('on')) {
+      e.preventDefault(); undo();
+    } else if (e.key.toLowerCase() === 'e' && !e.metaKey && !e.ctrlKey && $('play-screen').classList.contains('on') && round.active) {
+      setTool(tool === 'eraser' ? 'pen' : 'eraser');
+    }
+  });
+  $('again').onclick = () => { show('start'); loadBoard(); };
+})();
+</script>
+</body>
+</html>
