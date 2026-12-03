@@ -110,6 +110,18 @@
   .tools button:disabled { opacity: .5; cursor: default; }
   .tools button.on { background: var(--sky); color: #fff; box-shadow: 0 4px 0 #2a7fcc; }
   canvas.erase { cursor: none; }
+  canvas.fill { cursor: cell; }
+  /* colours + shape tools */
+  .palette { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .toolset, .swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .swatches { gap: 6px; padding: 4px; }
+  .toolset button { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 12px; }
+  .toolset button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .toolset button.on { background: var(--sky); color: #fff; box-shadow: 0 4px 0 #2a7fcc; }
+  .toolset .sep { width: 2px; height: 26px; background: var(--line); border-radius: 2px; margin: 0 4px; }
+  .sw { width: 28px; height: 28px; padding: 0; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 2px rgba(43,34,64,.15); }
+  .sw:active { transform: none; box-shadow: inset 0 0 0 2px rgba(43,34,64,.15); }
+  .sw.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink); }
   .toast.bad { box-shadow: 0 10px 0 rgba(43,34,64,.15), inset 0 0 0 3px var(--berry); }
   .toast.bad h2 { color: var(--berry); }
   .toast.good h2 { color: var(--leaf); }
@@ -164,6 +176,7 @@
           <li>You get <b>6 words</b>, <b>30 seconds</b> each.</li>
           <li>Draw it, then press <b>Finish drawing</b>. The computer says if it's right or wrong.</li>
           <li>Wrong? Fix your drawing and press Finish again. Faster = more points!</li>
+          <li>Use colours, Fill and shapes to make it pretty. The computer only looks at your lines and shapes, not the colours.</li>
         </ol>
       </div>
       <div class="panel">
@@ -191,10 +204,30 @@
           <canvas id="pad"></canvas>
           <div class="canvas-hint" id="canvas-hint">Draw here</div>
         </div>
+        <div class="palette" role="toolbar" aria-label="Drawing tools">
+          <div class="toolset">
+            <button type="button" data-tool="pen" class="on" aria-pressed="true" aria-label="Pen" title="Pen (P)">
+              <svg viewBox="0 0 24 24"><path d="M4 20l4.2-1 10.6-10.6a2.1 2.1 0 0 0-3-3L5.2 16 4 20z"/><path d="M14.5 6.5l3 3"/></svg></button>
+            <button type="button" data-tool="fill" aria-pressed="false" aria-label="Fill colour" title="Fill: tap inside a shape to colour it in (F)">
+              <svg viewBox="0 0 24 24"><path d="M11 3.5l7.5 7.5-6.5 6.5a2 2 0 0 1-2.8 0L4.5 12.8a2 2 0 0 1 0-2.8L11 3.5z"/><path d="M4.5 11.5h13"/><path d="M20.5 16.5c0 1.2-.7 2-1.6 2s-1.6-.8-1.6-2 1.6-3 1.6-3 1.6 1.8 1.6 3z"/></svg></button>
+            <span class="sep" aria-hidden="true"></span>
+            <button type="button" data-tool="line" aria-pressed="false" aria-label="Straight line" title="Straight line (L)">
+              <svg viewBox="0 0 24 24"><path d="M5 19L19 5"/></svg></button>
+            <button type="button" data-tool="circle" aria-pressed="false" aria-label="Circle" title="Circle (C)">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></svg></button>
+            <button type="button" data-tool="rect" aria-pressed="false" aria-label="Rectangle" title="Rectangle (R)">
+              <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button>
+            <button type="button" data-tool="triangle" aria-pressed="false" aria-label="Triangle" title="Triangle (T)">
+              <svg viewBox="0 0 24 24"><path d="M12 4.5L20.5 19h-17z"/></svg></button>
+            <span class="sep" aria-hidden="true"></span>
+            <button type="button" data-tool="eraser" id="eraser" aria-pressed="false" aria-label="Eraser" title="Eraser: rub out part of the drawing (E)">
+              <svg viewBox="0 0 24 24"><path d="M9 19.5h11"/><path d="M4.4 14.6l9.2-9.2a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L11 19.5H8.6l-4.2-4.2a.5.5 0 0 1 0-.7z"/><path d="M9 10l5 5"/></svg></button>
+          </div>
+          <div class="swatches" id="swatches" role="radiogroup" aria-label="Colour"></div>
+        </div>
         <div class="tools">
           <button id="clear" type="button">Clear</button>
           <button id="undo" type="button" title="Undo (Ctrl/Cmd+Z)">↶ Undo</button>
-          <button id="eraser" type="button" aria-pressed="false" title="Rub out part of the drawing (E)">⌫ Eraser</button>
           <button id="finish" class="primary" type="button">Finish drawing ✓</button>
           <button id="skip" type="button">Skip word</button>
         </div>
@@ -277,28 +310,65 @@
 
   // ---------------------------------------------------------------- drawing pad
   const pad = $('pad'), ctx = pad.getContext('2d');
-  let strokes = [];          // list of strokes, each a list of [x, y] in canvas CSS pixels
+  // Strokes: lists of [x, y] in canvas CSS pixels, each carrying its pen colour as `.color`.
+  // Only the points go to the server, so colours and Fill never change what the AI sees.
+  let strokes = [];
+  // Fill paint: a separate picture under the lines (1 canvas pixel per CSS pixel), or null.
+  // It is copied before every change, so Undo snapshots can keep the old one.
+  let paint = null;
   let drawing = false, dirty = false;
   let tool = 'pen', erasing = false, eraserAt = null, erasedSomething = false;
-  let history = [];          // snapshots of strokes, for Undo (lines, erasing and Clear)
+  let shapeDraft = null;     // {a, b}: the shape being dragged out, added on release
+  let history = [];          // snapshots {strokes, paint}, for Undo (lines, shapes, fills, erasing, Clear)
+  const COLORS = [['#2b2240', 'Black'], ['#ff5d73', 'Red'], ['#ff8a3d', 'Orange'], ['#ffc93c', 'Yellow'],
+                  ['#2ec27e', 'Green'], ['#3fa7ff', 'Blue'], ['#7b5cff', 'Purple'], ['#9b6a43', 'Brown']];
+  let color = COLORS[0][0];
+  const SHAPES = new Set(['line', 'circle', 'rect', 'triangle']);
   const eraserRadius = () => Math.max(10, pad.getBoundingClientRect().width * 0.035);
+  const lineWidth = w => Math.max(4, w / 110);
+  const tag = (pts, c) => { pts.color = c; return pts; };
   function snapshot() {
-    history.push(strokes.map(s => s.map(p => p.slice())));
+    history.push({ strokes: strokes.map(s => tag(s.map(p => p.slice()), s.color)), paint });
     if (history.length > 60) history.shift();
+  }
+  function restore(h) { strokes = h.strokes; paint = h.paint; }
+  function copyPaint(src) {
+    const r = pad.getBoundingClientRect(), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(r.width)); c.height = Math.max(1, Math.round(r.height));
+    if (src) c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    return c;
   }
   // Fill in points every few pixels, so the eraser removes exactly the part it touches
   // (a fast stroke can have points 20-40 px apart).
   function densify(st, step = 3) {
-    if (st.length < 2) return st.map(p => p.slice());
+    if (st.length < 2) return tag(st.map(p => p.slice()), st.color);
     const out = [st[0].slice()];
     for (let i = 1; i < st.length; i++) {
       const [x0, y0] = st[i - 1], [x1, y1] = st[i], n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step);
       for (let k = 1; k <= n; k++) out.push([x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n]);
     }
-    return out;
+    return tag(out, st.color);
   }
-  // Rub out every point within the eraser, sweeping from the previous eraser position;
-  // a stroke cut in the middle becomes two strokes. Leftover single points are dropped.
+  // Rub out paint under the eraser. Returns true if there was paint there.
+  function erasePaint(spots, R) {
+    if (!paint) return false;
+    const k = paint.width / pad.getBoundingClientRect().width, pc = paint.getContext('2d');
+    const xs = spots.map(c => c[0]), ys = spots.map(c => c[1]);
+    const bx = Math.max(0, Math.floor((Math.min(...xs) - R) * k)), by = Math.max(0, Math.floor((Math.min(...ys) - R) * k));
+    const bw = Math.min(paint.width, Math.ceil((Math.max(...xs) + R) * k)) - bx;
+    const bh = Math.min(paint.height, Math.ceil((Math.max(...ys) + R) * k)) - by;
+    if (bw <= 0 || bh <= 0) return false;
+    const d = pc.getImageData(bx, by, bw, bh).data;
+    let any = false;
+    for (let i = 3; i < d.length; i += 4) if (d[i]) { any = true; break; }
+    if (!any) return false;
+    pc.save(); pc.globalCompositeOperation = 'destination-out'; pc.beginPath();
+    for (const c of spots) { pc.moveTo((c[0] + R) * k, c[1] * k); pc.arc(c[0] * k, c[1] * k, R * k, 0, Math.PI * 2); }
+    pc.fill(); pc.restore();
+    return true;
+  }
+  // Rub out every point (and the paint) within the eraser, sweeping from the previous eraser
+  // position; a stroke cut in the middle becomes two strokes. Leftover single points are dropped.
   function eraseAt(p, prev) {
     const R = eraserRadius(), from = prev || p;
     const n = Math.max(1, Math.ceil(Math.hypot(p[0] - from[0], p[1] - from[1]) / (R / 2)));
@@ -311,21 +381,93 @@
       changed = true;
       let run = [];
       for (const q of st) {
-        if (hit(q)) { if (run.length > 1) out.push(run); run = []; }
+        if (hit(q)) { if (run.length > 1) out.push(tag(run, st.color)); run = []; }
         else run.push(q);
       }
-      if (run.length > 1) out.push(run);
+      if (run.length > 1) out.push(tag(run, st.color));
     }
-    if (changed) { strokes = out; dirty = true; erasedSomething = true; }
+    if (changed) { strokes = out; dirty = true; }
+    if (erasePaint(spots, R) || changed) erasedSomething = true;
   }
+
+  // Fill: colour the empty space around the tapped point, bounded by the lines (like a paint
+  // bucket). The paint tucks 1 px under the lines so no white rim shows.
+  function fillAt(p) {
+    const r = pad.getBoundingClientRect(), W = Math.round(r.width), H = Math.round(r.height);
+    const sx = Math.floor(p[0]), sy = Math.floor(p[1]);
+    if (sx < 0 || sy < 0 || sx >= W || sy >= H) return false;
+    const lc = document.createElement('canvas'); lc.width = W; lc.height = H;
+    const lx = lc.getContext('2d');
+    drawStrokes(lx, strokes, lineWidth(r.width), '#000');
+    const ld = lx.getImageData(0, 0, W, H).data, N = W * H;
+    const wall = new Uint8Array(N);
+    for (let i = 0; i < N; i++) wall[i] = ld[i * 4 + 3] > 60 ? 1 : 0;
+    if (wall[sy * W + sx]) return false;
+    const region = new Uint8Array(N), stack = [sx, sy];
+    while (stack.length) {                                      // scanline flood fill
+      const y = stack.pop(); let x = stack.pop(), i = y * W + x;
+      while (x > 0 && !wall[i - 1] && !region[i - 1]) { x--; i--; }
+      let up = false, down = false;
+      while (x < W && !wall[i] && !region[i]) {
+        region[i] = 1;
+        if (y > 0) { const j = i - W; if (!wall[j] && !region[j]) { if (!up) { stack.push(x, y - 1); up = true; } } else up = false; }
+        if (y < H - 1) { const j = i + W; if (!wall[j] && !region[j]) { if (!down) { stack.push(x, y + 1); down = true; } } else down = false; }
+        x++; i++;
+      }
+    }
+    const np = copyPaint(paint), pc = np.getContext('2d'), img = pc.getImageData(0, 0, W, H), d = img.data;
+    const cr = parseInt(color.slice(1, 3), 16), cg = parseInt(color.slice(3, 5), 16), cb = parseInt(color.slice(5, 7), 16);
+    for (let i = 0; i < N; i++) {
+      const x = i % W;
+      if (region[i] || (wall[i] && ((x > 0 && region[i - 1]) || (x < W - 1 && region[i + 1]) || region[i - W] || region[i + W]))) {
+        d[i * 4] = cr; d[i * 4 + 1] = cg; d[i * 4 + 2] = cb; d[i * 4 + 3] = 255;
+      }
+    }
+    pc.putImageData(img, 0, 0);
+    paint = np;
+    return true;
+  }
+
+  // Shapes are dragged out corner to corner (a circle: across its middle) and become ordinary
+  // strokes, so the AI sees them and Undo/Eraser work on them. Too small = nothing.
+  function shapePoints(kind, a, b) {
+    const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+    if (Math.max(x1 - x0, y1 - y0) < 8) return null;
+    if (kind === 'line') return [a.slice(), b.slice()];
+    if (kind === 'rect') return [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+    if (kind === 'triangle') { const m = (x0 + x1) / 2; return [[m, y0], [x1, y1], [x0, y1], [m, y0]]; }
+    const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, R = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
+    const n = Math.max(24, Math.round(2 * Math.PI * R / 6));
+    return Array.from({ length: n + 1 }, (_, k) => [cx + R * Math.cos(2 * Math.PI * k / n), cy + R * Math.sin(2 * Math.PI * k / n)]);
+  }
+
   function setTool(t) {
     tool = t;
-    $('eraser').classList.toggle('on', t === 'eraser');
-    $('eraser').setAttribute('aria-pressed', String(t === 'eraser'));
+    document.querySelectorAll('[data-tool]').forEach(b => {
+      const on = b.dataset.tool === t;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
     pad.classList.toggle('erase', t === 'eraser');
+    pad.classList.toggle('fill', t === 'fill');
     if (t !== 'eraser') eraserAt = null;
     redraw();
   }
+  function setColor(c) {
+    color = c;
+    document.querySelectorAll('.sw').forEach(b => {
+      const on = b.dataset.color === c;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
+    });
+    if (tool === 'eraser') setTool('pen');       // picking a colour means "draw"
+  }
+  COLORS.forEach(([c, name]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sw'; b.dataset.color = c; b.style.setProperty('--c', c);
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-label', name); b.title = name;
+    b.onclick = () => setColor(c);
+    $('swatches').appendChild(b);
+  });
+  setColor(color);
 
   function fitCanvas() {
     const r = pad.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -333,18 +475,26 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     redraw();
   }
+  function drawStrokes(c, list, w, only) {
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = w;
+    for (const s of list) {
+      c.strokeStyle = only || s.color || '#2b2240';
+      c.beginPath(); c.moveTo(s[0][0], s[0][1]);
+      if (s.length === 1) c.lineTo(s[0][0] + 0.1, s[0][1]);
+      for (let i = 1; i < s.length; i++) c.lineTo(s[i][0], s[i][1]);
+      c.stroke();
+    }
+  }
   function redraw() {
     const r = pad.getBoundingClientRect();
     ctx.clearRect(0, 0, r.width, r.height);
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2b2240';
-    ctx.lineWidth = Math.max(4, r.width / 110);
-    for (const s of strokes) {
-      ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]);
-      if (s.length === 1) ctx.lineTo(s[0][0] + 0.1, s[0][1]);
-      for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]);
-      ctx.stroke();
+    if (paint) ctx.drawImage(paint, 0, 0, r.width, r.height);
+    drawStrokes(ctx, strokes, lineWidth(r.width));
+    if (shapeDraft) {
+      const pts = shapePoints(tool, shapeDraft.a, shapeDraft.b);
+      if (pts) drawStrokes(ctx, [tag(pts, color)], lineWidth(r.width));
     }
-    $('canvas-hint').style.display = strokes.length ? 'none' : 'grid';
+    $('canvas-hint').style.display = strokes.length || paint || shapeDraft ? 'none' : 'grid';
     if (tool === 'eraser' && eraserAt) {
       ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#3fa7ff'; ctx.setLineDash([5, 4]);
       ctx.beginPath(); ctx.arc(eraserAt[0], eraserAt[1], eraserRadius(), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
@@ -355,12 +505,19 @@
     if (!round.active) return;
     pad.setPointerCapture(e.pointerId);
     snapshot();
+    if (tool === 'fill') {
+      if (fillAt(pos(e))) redraw();
+      else { history.pop(); $('bubble').textContent = 'Tap inside a space (not on a line) to colour it in.'; }
+      return;
+    }
     if (tool === 'eraser') {
       erasing = true; erasedSomething = false; strokes = strokes.map(st => densify(st));
+      if (paint) paint = copyPaint(paint);
       eraserAt = pos(e); eraseAt(eraserAt); redraw(); return;
     }
+    if (SHAPES.has(tool)) { shapeDraft = { a: pos(e), b: pos(e) }; redraw(); return; }
     drawing = true;
-    strokes.push([pos(e)]); dirty = true; redraw();
+    strokes.push(tag([pos(e)], color)); dirty = true; redraw();
   });
   pad.addEventListener('pointermove', e => {
     if (tool === 'eraser') {
@@ -370,14 +527,23 @@
       redraw();
       return;
     }
+    if (shapeDraft) { shapeDraft.b = pos(e); redraw(); return; }
     if (!drawing) return;
     const p = pos(e), s = strokes[strokes.length - 1], q = s[s.length - 1];
     if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 2) return;   // like the dataset's 1-2 px resampling
     s.push(p); dirty = true; redraw();
   });
-  const endStroke = () => {
+  const endStroke = e => {
+    if (shapeDraft) {
+      if (e.type === 'pointerup') shapeDraft.b = pos(e);
+      const pts = e.type === 'pointerup' ? shapePoints(tool, shapeDraft.a, shapeDraft.b) : null;
+      shapeDraft = null;
+      if (pts) { strokes.push(tag(pts, color)); dirty = true; }
+      else if (history.length) history.pop();
+      redraw();
+    }
     if (drawing) { drawing = false; dirty = true; }
-    if (erasing) { erasing = false; if (!erasedSomething && history.length) { strokes = history.pop(); redraw(); } }
+    if (erasing) { erasing = false; if (!erasedSomething && history.length) { restore(history.pop()); redraw(); } }
   };
   pad.addEventListener('pointerup', endStroke);
   pad.addEventListener('pointercancel', endStroke);
@@ -431,7 +597,7 @@
     game.i++;
     if (game.i >= game.picks.length) return endGame();
     const w = game.picks[game.i];
-    strokes = []; dirty = false; drawing = false; erasing = false; history = []; setTool('pen');
+    strokes = []; paint = null; shapeDraft = null; dirty = false; drawing = false; erasing = false; history = []; setTool('pen');
     $('round').textContent = `${game.i + 1} / ${game.picks.length}`;
     $('word').textContent = w.word;
     $('hint').textContent = w.hint ? `(${w.hint})` : '';
@@ -617,21 +783,26 @@
 
   $('play').onclick = startGame;
   $('name').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
-  $('clear').onclick = () => { if (!round.active || !strokes.length) return; snapshot(); strokes = []; dirty = false; redraw(); $('guesses').innerHTML = ''; $('bubble').textContent = 'Fresh start!'; round.best = null; };
+  $('clear').onclick = () => { if (!round.active || (!strokes.length && !paint)) return; snapshot(); strokes = []; paint = null; dirty = false; redraw(); $('guesses').innerHTML = ''; $('bubble').textContent = 'Fresh start!'; round.best = null; };
   $('skip').onclick = () => finishRound(false, 'skip', 0);
   $('finish').onclick = finishDrawing;
   function undo() {
-    if (!round.active || drawing || erasing || !history.length) return;
-    strokes = history.pop(); dirty = true; redraw();
+    if (!round.active || drawing || erasing || shapeDraft || !history.length) return;
+    restore(history.pop()); dirty = true; redraw();
     if (!strokes.length) { $('guesses').innerHTML = ''; $('bubble').textContent = 'Fresh start!'; round.best = null; }
   }
   $('undo').onclick = undo;
-  $('eraser').onclick = () => { if (round.active) setTool(tool === 'eraser' ? 'pen' : 'eraser'); };
+  document.querySelectorAll('[data-tool]').forEach(b => {
+    b.onclick = () => { if (round.active) setTool(b.dataset.tool === tool && tool !== 'pen' ? 'pen' : b.dataset.tool); };
+  });
+  const KEYS = { p: 'pen', f: 'fill', l: 'line', c: 'circle', r: 'rect', t: 'triangle', e: 'eraser' };
   document.addEventListener('keydown', e => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && $('play-screen').classList.contains('on')) {
       e.preventDefault(); undo();
-    } else if (e.key.toLowerCase() === 'e' && !e.metaKey && !e.ctrlKey && $('play-screen').classList.contains('on') && round.active) {
-      setTool(tool === 'eraser' ? 'pen' : 'eraser');
+    } else if (KEYS[e.key.toLowerCase()] && !e.metaKey && !e.ctrlKey && !e.altKey && $('play-screen').classList.contains('on') && round.active
+               && !drawing && !erasing && !shapeDraft) {
+      const t = KEYS[e.key.toLowerCase()];
+      setTool(t === tool && t !== 'pen' ? 'pen' : t);
     }
   });
   $('again').onclick = () => { show('start'); loadBoard(); };
