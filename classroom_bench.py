@@ -21,9 +21,17 @@ Every guess is time-stamped:
 B0 baseline (Dwi runs this):
   python classroom_bench.py --config B0 --children 1,5,10,20,30,45,60 --repeats 3
 
-The same flags cover A1 and A2 (A3-A5 need their own server loop, see README):
+The same flags cover A1 and A2:
   python classroom_bench.py --config A1 --workers 2 ...
   python classroom_bench.py --config A2 --device cuda ...
+
+A3 batching (Devina): --workers render processes + one GPU process that batches
+every guess arriving within --batch-window ms into one CNN call. Put the window
+in the config label so the sweep stays apart in summary.csv:
+  python classroom_bench.py --config A3-w5 --device cuda --workers 4 --batch-window 5 ...
+A4 FP16 (Devina): A3 with the best window, plus --fp16:
+  python classroom_bench.py --config A4 --device cuda --workers 4 --batch-window 5 --fp16 ...
+(A5 needs its own server loop, see README.)
 """
 import argparse
 import csv
@@ -98,7 +106,7 @@ def build_schedule(pool, children, total_s, interval, speed, pen_up_pause, pause
 
 # ---------------------------------------------------------------- server (B0 / A1 / A2)
 
-def server_main(worker_id, req_q, res_q, ready_q, model_path, device, threads, normalize, method):
+def server_main(worker_id, req_q, res_q, ready_q, model_path, device, threads, normalize, method, fp16=False):
     """One server worker: takes one guess at a time and runs the recognition path."""
     import cv2
     import torch
@@ -106,11 +114,14 @@ def server_main(worker_id, req_q, res_q, ready_q, model_path, device, threads, n
     cv2.setNumThreads(1)
     model, _ = load_model(model_path, device)
     use_cuda = device.startswith("cuda")
+    dtype = torch.float16 if fp16 else torch.float32
+    if fp16:
+        model = model.half()
 
     warm = np.array([[300, 200, 0], [340, 260, 0], [380, 210, 1]], dtype=np.int32)
     with torch.inference_mode():
         for _ in range(20):
-            model(torch.from_numpy(preprocess(warm, method, normalize)).to(device))
+            model(torch.from_numpy(preprocess(warm, method, normalize)).to(device=device, dtype=dtype))
     if use_cuda:
         torch.cuda.synchronize()
     ready_q.put(worker_id)
@@ -127,12 +138,93 @@ def server_main(worker_id, req_q, res_q, ready_q, model_path, device, threads, n
             top3 = (-1, -1, -1)
         else:
             with torch.inference_mode():
-                logits = model(torch.from_numpy(x).to(device))
+                logits = model(torch.from_numpy(x).to(device=device, dtype=dtype))
                 if use_cuda:
                     torch.cuda.synchronize()
                 top3 = tuple(logits.topk(3, dim=1).indices[0].tolist())
         t_cnn = time.perf_counter()
         res_q.put((rid, worker_id, t_start, t_render, t_cnn, top3))
+
+
+# ---------------------------------------------------------------- server (A3 batching / A4 FP16)
+#
+# Pipeline: --workers render processes (CPU) draw the strokes into 28x28 images,
+# while one GPU process takes every image that arrives within --batch-window ms
+# of the first one (up to --max-batch) and runs ONE batched CNN call.
+# Timestamps stay comparable: render = t_render - t_start (in a render worker),
+# cnn = t_cnn - t_render, which here includes waiting for the batch to fill.
+
+def render_main(worker_id, req_q, img_q, ready_q, method, normalize):
+    """A3/A4 render worker: strokes -> 28x28 image, handed to the GPU process."""
+    import cv2
+    cv2.setNumThreads(1)
+    warm = np.array([[300, 200, 0], [340, 260, 0], [380, 210, 1]], dtype=np.int32)
+    preprocess(warm, method, normalize)
+    ready_q.put(("render", worker_id))
+    while True:
+        item = req_q.get()
+        if item is None:
+            break
+        rid, points = item
+        t_start = time.perf_counter()
+        x = preprocess(points, method, normalize)
+        t_render = time.perf_counter()
+        img_q.put((rid, t_start, t_render, x))
+
+
+def gpu_batch_main(img_q, res_q, ready_q, model_path, device, threads, window_ms, max_batch, fp16):
+    """A3/A4 GPU process: collects images for window_ms, runs one batched CNN call."""
+    import torch
+    torch.set_num_threads(threads)
+    model, _ = load_model(model_path, device)
+    use_cuda = device.startswith("cuda")
+    dtype = torch.float16 if fp16 else torch.float32
+    if fp16:
+        model = model.half()
+
+    with torch.inference_mode():
+        for bs in (1, 8, 32, max_batch):
+            model(torch.zeros((bs, 1, 28, 28), dtype=dtype, device=device))
+    if use_cuda:
+        torch.cuda.synchronize()
+    ready_q.put(("gpu", 0))
+
+    window = window_ms / 1000.0
+    while True:
+        first = img_q.get()
+        if first is None:
+            break
+        batch = [first]
+        stop_now = False
+        deadline = time.perf_counter() + window
+        while len(batch) < max_batch:
+            left = deadline - time.perf_counter()
+            if left <= 0:
+                break
+            try:
+                item = img_q.get(timeout=left)
+            except queue_mod.Empty:
+                break
+            if item is None:
+                stop_now = True
+                break
+            batch.append(item)
+
+        real = [b for b in batch if b[3] is not None]
+        tops = {}
+        if real:
+            x = torch.from_numpy(np.concatenate([b[3] for b in real])).to(device=device, dtype=dtype)
+            with torch.inference_mode():
+                logits = model(x)
+                if use_cuda:
+                    torch.cuda.synchronize()
+                idx = logits.topk(3, dim=1).indices.tolist()
+            tops = {b[0]: tuple(t) for b, t in zip(real, idx)}
+        t_cnn = time.perf_counter()
+        for rid, t_start, t_render, _x in batch:
+            res_q.put((rid, 0, t_start, t_render, t_cnn, tops.get(rid, (-1, -1, -1))))
+        if stop_now:
+            break
 
 
 # ---------------------------------------------------------------- one run
@@ -163,13 +255,25 @@ class GpuSampler:
 def run_once(a, pool, schedule):
     ctx = get_context("spawn")
     req_q, res_q, ready_q = ctx.Queue(), ctx.Queue(), ctx.Queue()
-    procs = [ctx.Process(target=server_main, daemon=True,
-                         args=(w, req_q, res_q, ready_q, a.model, a.device, a.threads, not a.no_normalize,
-                               a.preprocess))
-             for w in range(a.workers)]
-    for p in procs:
+    batched = a.batch_window > 0
+    img_q = ctx.Queue() if batched else None
+    if batched:                           # A3/A4: render workers + one batching GPU process
+        procs = [ctx.Process(target=render_main, daemon=True,
+                             args=(w, req_q, img_q, ready_q, a.preprocess, not a.no_normalize))
+                 for w in range(a.workers)]
+        gpu_proc = ctx.Process(target=gpu_batch_main, daemon=True,
+                               args=(img_q, res_q, ready_q, a.model, a.device, a.threads, a.batch_window,
+                                     a.max_batch, a.fp16))
+        all_procs = procs + [gpu_proc]
+    else:                                 # B0 / A1 / A2: each worker renders and runs the CNN
+        procs = [ctx.Process(target=server_main, daemon=True,
+                             args=(w, req_q, res_q, ready_q, a.model, a.device, a.threads, not a.no_normalize,
+                                   a.preprocess, a.fp16))
+                 for w in range(a.workers)]
+        all_procs = procs
+    for p in all_procs:
         p.start()
-    for _ in procs:
+    for _ in all_procs:
         ready_q.get(timeout=300)
 
     n = len(schedule)
@@ -221,7 +325,12 @@ def run_once(a, pool, schedule):
         p.join(timeout=5)
         if p.is_alive():
             p.terminate()
-    for q in (req_q, res_q, ready_q):     # don't block at exit on data nobody will read
+    if batched:                           # render workers are done: stop the GPU process
+        img_q.put(None)
+        gpu_proc.join(timeout=5)
+        if gpu_proc.is_alive():
+            gpu_proc.terminate()
+    for q in (req_q, res_q, ready_q) + ((img_q,) if batched else ()):   # don't block at exit on unread data
         q.cancel_join_thread()
         q.close()
 
@@ -318,7 +427,14 @@ def main():
     p.add_argument("--stop-when-failing", action="store_true",
                    help="skip larger classes once a class size fails in every repeat")
     p.add_argument("--no-request-log", action="store_true", help="don't write per-request CSVs")
+    p.add_argument("--batch-window", type=float, default=0.0,
+                   help="A3/A4: ms to collect guesses into one batched CNN call (0 = no batching); "
+                        "--workers then sets the number of render processes")
+    p.add_argument("--max-batch", type=int, default=256, help="A3/A4: largest batch per CNN call")
+    p.add_argument("--fp16", action="store_true", help="A4: run the CNN in half precision (GPU)")
     a = p.parse_args()
+    if a.fp16 and not a.device.startswith("cuda"):
+        p.error("--fp16 needs --device cuda")
 
     RESULTS.mkdir(parents=True, exist_ok=True)
     (RESULTS / "requests").mkdir(exist_ok=True)
