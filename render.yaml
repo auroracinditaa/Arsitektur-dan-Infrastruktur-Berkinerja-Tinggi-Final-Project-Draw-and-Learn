@@ -1,0 +1,9 @@
+# Render Blueprint: the public game (Render dashboard -> New -> Blueprint -> this repo).
+services:
+  - type: web
+    name: draw-and-learn
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/words
+    autoDeploy: true

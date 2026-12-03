@@ -1,0 +1,10 @@
+.git
+.venv
+.claude
+data
+third_party
+results
+notebooks
+__pycache__
+*.pyc
+.DS_Store
