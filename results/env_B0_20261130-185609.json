@@ -1,0 +1,32 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.0",
+  "torch": "2.15.0+cpu",
+  "opencv": "5.1.0",
+  "numpy": "2.5.3",
+  "cpu_count": 16,
+  "cuda": null,
+  "args": {
+    "config": "B0",
+    "children": "1,5,10,20,30,45,60",
+    "repeats": 3,
+    "duration": 60.0,
+    "warmup": 10.0,
+    "interval": 0.2,
+    "speed": 300.0,
+    "pen_up_pause": 0.25,
+    "pause_between": 1.0,
+    "replay_per_class": 4,
+    "seed": 42,
+    "model": "D:\\draw-and-learn\\models\\quickdraw_345_final.pt",
+    "device": "cpu",
+    "workers": 1,
+    "threads": 1,
+    "preprocess": "matched",
+    "no_normalize": false,
+    "drain_timeout": 10.0,
+    "stop_when_failing": false,
+    "no_request_log": false
+  },
+  "nvidia-smi": "Mon Nov 30 18:56:11 2026       \n+-----------------------------------------------------------------------------------------+\n| NVIDIA-SMI 595.97                 Driver Version: 595.97         CUDA Version: 13.2     |\n+-----------------------------------------+------------------------+----------------------+\n| GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n|                                         |                        |               MIG M. |\n|=========================================+========================+======================|\n|   0  NVIDIA GeForce RTX 4070 ...  WDDM  |   00000000:01:00.0 Off |                  N/A |\n| N/A   50C    P8              3W /   57W |    3875MiB /   8188MiB |      0%      Default |\n|                                         |                        |                  N/A |\n+-----------------------------------------+------------------------+----------------------+\n\n+-----------------------------------------------------------------------------------------+\n| Processes:                                                                              |\n|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n|        ID   ID                                                               Usage      |\n|=========================================================================================|\n|    0   N/A  N/A           25040    C+G   ...Figma\\app-126.11.11\\Figma.exe      N/A      |\n+-----------------------------------------------------------------------------------------+\n"
+}

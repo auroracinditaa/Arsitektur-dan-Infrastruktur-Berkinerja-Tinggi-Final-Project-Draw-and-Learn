@@ -1,0 +1,346 @@
+category,top1,top3
+aircraft carrier,0.0,0.2
+airplane,0.0,0.0
+alarm clock,0.0,0.0
+ambulance,0.0,0.0
+angel,0.0,0.0
+animal migration,0.0,0.0
+ant,0.0,0.0
+anvil,0.0,0.0
+apple,0.0,0.0
+arm,0.0,0.0
+asparagus,0.0,0.0
+axe,0.0,0.0
+backpack,0.0,0.0
+banana,0.0,0.0
+bandage,0.0,0.0
+barn,0.0,0.0
+baseball,0.0,0.0
+baseball bat,0.0,0.0
+basket,0.0,0.0
+basketball,0.0,0.0
+bat,0.0,0.0
+bathtub,0.0,0.0
+beach,0.0,0.0
+bear,0.0,0.025
+beard,0.0,0.0
+bed,0.0,0.0
+bee,0.0,0.0
+belt,0.0,0.0
+bench,0.0,0.0
+bicycle,0.0,0.0
+binoculars,0.0,0.0
+bird,0.0,0.0
+birthday cake,0.0,0.0
+blackberry,0.0,0.0
+blueberry,0.0,0.0
+book,0.0,0.0
+boomerang,0.0,0.0
+bottlecap,1.0,1.0
+bowtie,0.0,0.0
+bracelet,0.0,0.0
+brain,0.0,0.0
+bread,0.0,0.09
+bridge,0.0,0.0
+broccoli,0.0,0.0
+broom,0.0,0.0
+bucket,0.0,0.0
+bulldozer,0.0,0.0
+bus,0.0,0.0
+bush,0.0,0.0
+butterfly,0.0,0.0
+cactus,0.0,0.0
+cake,0.0,0.0
+calculator,0.0,0.0
+calendar,0.0,0.0
+camel,0.0,0.0
+camera,0.0,0.0
+camouflage,0.0,0.0
+campfire,0.0,0.0
+candle,0.0,0.0
+cannon,0.0,0.0
+canoe,0.0,0.0
+car,0.0,0.0
+carrot,0.0,0.0
+castle,0.0,0.0
+cat,0.0,0.0
+ceiling fan,0.0,0.0
+cello,0.0,0.0
+cell phone,0.0,0.0
+chair,0.0,0.0
+chandelier,0.0,0.0
+church,0.0,0.0
+circle,0.0,0.0
+clarinet,0.0,0.0
+clock,0.0,0.0
+cloud,0.0,0.0
+coffee cup,0.0,0.0
+compass,0.0,0.0
+computer,0.0,0.0
+cookie,0.0,0.0
+cooler,0.005,0.275
+couch,0.0,0.0
+cow,0.0,0.0
+crab,0.0,0.0
+crayon,0.0,0.0
+crocodile,0.0,0.0
+crown,0.0,0.0
+cruise ship,0.0,0.0
+cup,0.0,0.0
+diamond,0.0,0.0
+dishwasher,0.0,0.0
+diving board,0.0,0.82
+dog,0.0,0.0
+dolphin,0.0,0.0
+donut,0.0,0.0
+door,0.0,0.0
+dragon,0.0,0.0
+dresser,0.0,0.0
+drill,0.0,0.0
+drums,0.0,0.0
+duck,0.0,0.0
+dumbbell,0.0,0.01
+ear,0.0,0.0
+elbow,0.0,0.0
+elephant,0.0,0.0
+envelope,0.0,0.0
+eraser,0.0,0.0
+eye,0.0,0.0
+eyeglasses,0.0,0.0
+face,0.0,0.0
+fan,0.0,0.0
+feather,0.0,0.0
+fence,0.0,0.0
+finger,0.0,0.0
+fire hydrant,0.0,0.0
+fireplace,0.0,0.0
+firetruck,0.0,0.0
+fish,0.0,0.0
+flamingo,0.0,0.0
+flashlight,0.0,0.0
+flip flops,0.0,0.0
+floor lamp,0.0,0.0
+flower,0.0,0.0
+flying saucer,0.0,0.0
+foot,0.0,0.0
+fork,0.0,0.0
+frog,0.0,0.015
+frying pan,0.0,0.0
+garden,0.0,0.0
+garden hose,0.0,0.105
+giraffe,0.0,0.0
+goatee,0.0,0.0
+golf club,0.0,0.0
+grapes,0.0,0.0
+grass,0.0,0.0
+guitar,0.0,0.0
+hamburger,0.0,0.0
+hammer,0.0,0.0
+hand,0.0,0.0
+harp,0.0,0.0
+hat,0.0,0.0
+headphones,0.0,0.0
+hedgehog,0.0,0.0
+helicopter,0.0,0.0
+helmet,0.0,0.0
+hexagon,0.0,0.0
+hockey puck,0.0,0.0
+hockey stick,0.0,0.0
+horse,0.0,0.0
+hospital,0.0,0.0
+hot air balloon,0.0,0.0
+hot dog,0.0,0.0
+hot tub,0.0,0.0
+hourglass,0.0,0.0
+house,0.0,0.0
+house plant,0.0,0.0
+hurricane,0.0,0.0
+ice cream,0.0,0.0
+jacket,0.0,0.0
+jail,0.0,0.0
+kangaroo,0.0,0.0
+key,0.0,0.0
+keyboard,0.0,0.0
+knee,0.0,0.0
+knife,0.0,0.0
+ladder,0.0,0.0
+lantern,0.0,0.0
+laptop,0.0,0.0
+leaf,0.0,0.0
+leg,0.0,0.0
+light bulb,0.0,0.0
+lighter,0.0,0.0
+lighthouse,0.0,0.0
+lightning,0.0,0.0
+line,0.0,0.0
+lion,0.0,0.0
+lipstick,0.0,0.0
+lobster,0.0,0.0
+lollipop,0.0,0.0
+mailbox,0.0,0.0
+map,0.0,0.0
+marker,0.0,0.0
+matches,0.0,0.0
+megaphone,0.0,0.0
+mermaid,0.0,0.0
+microphone,0.0,0.0
+microwave,0.0,0.0
+monkey,0.0,0.0
+moon,0.0,0.0
+mosquito,0.0,0.0
+motorbike,0.0,0.0
+mountain,0.0,0.0
+mouse,0.0,0.01
+moustache,0.0,0.0
+mouth,0.0,0.0
+mug,0.0,0.0
+mushroom,0.0,0.0
+nail,0.0,0.435
+necklace,0.0,0.0
+nose,0.0,0.0
+ocean,0.0,0.0
+octagon,0.0,0.0
+octopus,0.0,0.0
+onion,0.0,0.0
+oven,0.0,0.0
+owl,0.0,0.0
+paintbrush,0.0,0.0
+paint can,0.0,0.0
+palm tree,0.0,0.0
+panda,0.0,0.0
+pants,0.0,0.0
+paper clip,0.0,0.0
+parachute,0.0,0.0
+parrot,0.0,0.0
+passport,0.0,0.0
+peanut,0.0,0.0
+pear,0.0,0.0
+peas,0.0,0.0
+pencil,0.0,0.0
+penguin,0.0,0.0
+piano,0.0,0.215
+pickup truck,0.0,0.0
+picture frame,0.0,0.0
+pig,0.0,0.0
+pillow,0.0,0.0
+pineapple,0.0,0.0
+pizza,0.0,0.0
+pliers,0.0,0.205
+police car,0.0,0.0
+pond,0.0,0.0
+pool,0.0,0.0
+popsicle,0.0,0.0
+postcard,0.0,0.0
+potato,0.0,0.0
+power outlet,0.0,0.0
+purse,0.0,0.0
+rabbit,0.0,0.0
+raccoon,0.0,0.005
+radio,0.0,0.0
+rain,0.0,0.0
+rainbow,0.0,0.0
+rake,0.0,0.0
+remote control,0.0,0.0
+rhinoceros,0.0,0.0
+rifle,0.0,0.0
+river,0.0,0.0
+roller coaster,0.0,0.0
+rollerskates,0.0,0.0
+sailboat,0.0,0.0
+sandwich,0.0,0.0
+saw,0.0,0.0
+saxophone,0.0,0.0
+school bus,0.0,0.0
+scissors,0.0,0.0
+scorpion,0.0,0.0
+screwdriver,0.0,0.0
+sea turtle,0.0,0.0
+see saw,0.0,0.0
+shark,0.0,0.0
+sheep,0.0,0.0
+shoe,0.0,0.0
+shorts,0.0,0.0
+shovel,0.0,0.0
+sink,0.0,0.0
+skateboard,0.0,0.0
+skull,0.0,0.0
+skyscraper,0.0,0.03
+sleeping bag,0.0,0.0
+smiley face,0.0,0.0
+snail,0.0,0.0
+snake,0.0,0.0
+snorkel,0.0,0.0
+snowflake,0.0,0.0
+snowman,0.0,0.0
+soccer ball,0.0,0.0
+sock,0.0,0.0
+speedboat,0.0,0.0
+spider,0.0,0.0
+spoon,0.0,0.0
+spreadsheet,0.0,0.0
+square,0.0,0.0
+squiggle,0.0,0.0
+squirrel,0.0,0.0
+stairs,0.0,0.0
+star,0.0,0.0
+steak,0.0,0.0
+stereo,0.0,0.0
+stethoscope,0.0,0.0
+stitches,0.0,0.005
+stop sign,0.0,0.0
+stove,0.0,0.0
+strawberry,0.0,0.0
+streetlight,0.0,0.0
+string bean,0.0,0.0
+submarine,0.0,0.0
+suitcase,0.0,0.0
+sun,0.0,0.0
+swan,0.0,0.0
+sweater,0.0,0.0
+swing set,0.0,0.0
+sword,0.0,0.0
+syringe,0.0,0.0
+table,0.0,0.0
+teapot,0.0,0.0
+teddy-bear,0.0,0.0
+telephone,0.0,0.405
+television,0.0,0.0
+tennis racquet,0.0,0.0
+tent,0.0,0.0
+The Eiffel Tower,0.0,0.0
+The Great Wall of China,0.0,0.025
+The Mona Lisa,0.0,0.0
+tiger,0.0,0.0
+toaster,0.0,0.0
+toe,0.0,0.25
+toilet,0.0,0.0
+tooth,0.0,0.025
+toothbrush,0.0,0.0
+toothpaste,0.0,0.195
+tornado,0.0,0.0
+tractor,0.0,0.0
+traffic light,0.0,0.0
+train,0.0,0.0
+tree,0.0,0.0
+triangle,0.0,0.0
+trombone,0.0,0.0
+truck,0.0,0.0
+trumpet,0.0,0.0
+t-shirt,0.0,0.0
+umbrella,0.0,0.0
+underwear,0.0,0.0
+van,0.0,0.0
+vase,0.0,0.0
+violin,0.0,0.0
+washing machine,0.0,0.0
+watermelon,0.0,0.0
+waterslide,0.0,0.0
+whale,0.0,0.0
+wheel,0.0,0.0
+windmill,0.0,0.0
+wine bottle,0.0,0.0
+wine glass,0.0,0.0
+wristwatch,0.0,0.005
+yoga,0.0,0.005
+zebra,0.0,0.0
+zigzag,0.0,0.0
