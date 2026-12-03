@@ -7,6 +7,7 @@ Final project for the course *Arsitektur dan Infrastruktur Berkinerja Tinggi* (H
 | | |
 |---|---|
 | Final model | `models/quickdraw_345_final.pt`: 345 words. 51.6% top-1 / 71.6% top-3 on 690,000 validation bitmaps; **47.3% / 67.4% on 69,000 real test drawings through the app's recognition path** (the original app's drawing step: 1.8%) |
+| Play online | **https://auroracinditaa.github.io/Arsitektur-dan-Infrastruktur-Berkinerja-Tinggi-Final-Project-Draw-and-Learn/** (no install; the AI runs in your browser) |
 | Game | `python game_server.py` → http://localhost:8000 (live HPC panel at `/stats`) |
 | Benchmark | `python classroom_bench.py --config B0 ...` (configs B0–A5 below) |
 
@@ -31,6 +32,7 @@ The rest of this README is the project's working notes: every configuration (B0�
 | `dal_common.py` | Shared rendering, model loading, stroke helpers | Imported by everything |
 | `notebooks/week1_aurora_colab.ipynb` | Colab notebook: setup → download → train → accuracy → B0 smoke test | Aurora |
 | `game_server.py` + `game/index.html` | The Week 3 game: draw the word, the AI guesses live, points + class leaderboard | Demo day |
+| `make_static.py` + `game/engine.js` → `docs/` | The online version on GitHub Pages: the same game with the CNN running in the player's browser | After changing the game or the model |
 | `game/stats.html` (`/stats`) + `game_load.py` | Live HPC panel for the demo (players, guesses/s, response time vs 200 ms) and a virtual class that drives it | Demo day |
 | `game_words.py` | Measures every easy word with the game's rules and keeps the ones the model recognises well → `game/word_list.json` | Aurora, after each new model |
 
@@ -61,6 +63,21 @@ Needs only the model (`models/quickdraw_345_final.pt`; every script uses it auto
 - Points: 100 + 10 per second left − 30 per wrong try (at least 50), × 0.6 for "close enough", +25 per streak step. Scores go to a class leaderboard (`results/leaderboard.json`).
 - Every live guess is logged to `results/game_guesses.csv` (render ms, CNN ms), so the demo also gives real-play timings for the report.
 - Same recognition step as the benchmark (`dal_common.preprocess`); `--device cuda` and `--preprocess upstream` work too.
+
+### Online version (GitHub Pages)
+
+**Play: https://auroracinditaa.github.io/Arsitektur-dan-Infrastruktur-Berkinerja-Tinggi-Final-Project-Draw-and-Learn/** on any phone or laptop, nothing to install.
+
+GitHub Pages only serves files, so the online version has no Python server: `game/engine.js` runs the same trained CNN inside the player's browser (about 10–20 ms per guess on a laptop) and answers the game's `/api/...` requests on the device. `make_static.py` exports the model weights (`docs/model.bin`, 2.7 MB), the easy word list and the judging thresholds from the same code `game_server.py` uses, and copies the game page into `docs/`. After changing the game or the model:
+
+```bash
+python make_static.py              # rebuilds docs/
+python -m http.server -d docs      # try it at http://localhost:8000, then commit docs/
+```
+
+- **Same answers as the server.** The browser draws the 28×28 image the way `dal_common.render_bitmap` does (OpenCV's anti-aliased 13 px line matches a 15.25 px canvas line). On 275 real test drawings (10 words + scribbles), the browser and Python agree on the top guess for 260 (94.5%) and on the Finish verdict for 266 (96.7%); the mean pixel difference is 0.6/255. Where they differ the drawing is borderline, and accuracy is the same (the browser was right on 2 drawings Python missed and wrong on 4 Python got).
+- **What it leaves out:** the live HPC panel (`/stats`), the guess log and the shared class leaderboard need the server. Online, the best scores are kept per device. For the classroom demo and the HPC measurements, use `game_server.py`.
+- `Dockerfile` and `render.yaml` package the full server for a container host (Render); not used for the public link because those hosts need a payment card.
 
 The upstream repo is not copied here. The notebook clones it into `third_party/QuickDraw`, and the model class is imported from it unchanged.
 
