@@ -31,7 +31,11 @@ in the config label so the sweep stays apart in summary.csv:
   python classroom_bench.py --config A3-w5 --device cuda --workers 4 --batch-window 5 ...
 A4 FP16 (Devina): A3 with the best window, plus --fp16:
   python classroom_bench.py --config A4 --device cuda --workers 4 --batch-window 5 --fp16 ...
-(A5 needs its own server loop, see README.)
+A5 two GPUs (Aufaa, Kaggle 2x T4): one batching server per GPU, children split
+by child % 2. Compare with 1 GPU on the SAME Kaggle machine, same total render
+workers (Kaggle has 4 vCPUs):
+  python classroom_bench.py --config A4-kaggle --device cuda --workers 4 --batch-window 5 --fp16 ...
+  python classroom_bench.py --config A5 --device cuda --gpus 2 --workers 2 --batch-window 5 --fp16 ...
 """
 import argparse
 import csv
@@ -172,8 +176,8 @@ def render_main(worker_id, req_q, img_q, ready_q, method, normalize):
         img_q.put((rid, t_start, t_render, x))
 
 
-def gpu_batch_main(img_q, res_q, ready_q, model_path, device, threads, window_ms, max_batch, fp16):
-    """A3/A4 GPU process: collects images for window_ms, runs one batched CNN call."""
+def gpu_batch_main(server_id, img_q, res_q, ready_q, model_path, device, threads, window_ms, max_batch, fp16):
+    """A3/A4/A5 GPU process: collects images for window_ms, runs one batched CNN call."""
     import torch
     torch.set_num_threads(threads)
     model, _ = load_model(model_path, device)
@@ -187,7 +191,7 @@ def gpu_batch_main(img_q, res_q, ready_q, model_path, device, threads, window_ms
             model(torch.zeros((bs, 1, 28, 28), dtype=dtype, device=device))
     if use_cuda:
         torch.cuda.synchronize()
-    ready_q.put(("gpu", 0))
+    ready_q.put(("gpu", server_id))
 
     window = window_ms / 1000.0
     while True:
@@ -222,7 +226,7 @@ def gpu_batch_main(img_q, res_q, ready_q, model_path, device, threads, window_ms
             tops = {b[0]: tuple(t) for b, t in zip(real, idx)}
         t_cnn = time.perf_counter()
         for rid, t_start, t_render, _x in batch:
-            res_q.put((rid, 0, t_start, t_render, t_cnn, tops.get(rid, (-1, -1, -1))))
+            res_q.put((rid, server_id, t_start, t_render, t_cnn, tops.get(rid, (-1, -1, -1))))
         if stop_now:
             break
 
@@ -254,23 +258,28 @@ class GpuSampler:
 
 def run_once(a, pool, schedule):
     ctx = get_context("spawn")
-    req_q, res_q, ready_q = ctx.Queue(), ctx.Queue(), ctx.Queue()
+    res_q, ready_q = ctx.Queue(), ctx.Queue()
     batched = a.batch_window > 0
-    img_q = ctx.Queue() if batched else None
-    if batched:                           # A3/A4: render workers + one batching GPU process
-        procs = [ctx.Process(target=render_main, daemon=True,
-                             args=(w, req_q, img_q, ready_q, a.preprocess, not a.no_normalize))
-                 for w in range(a.workers)]
-        gpu_proc = ctx.Process(target=gpu_batch_main, daemon=True,
-                               args=(img_q, res_q, ready_q, a.model, a.device, a.threads, a.batch_window,
-                                     a.max_batch, a.fp16))
-        all_procs = procs + [gpu_proc]
+    servers = a.gpus if batched else 1    # A5: one batching server per GPU, children split by child % gpus
+    req_qs = [ctx.Queue() for _ in range(servers)]
+    img_qs = [ctx.Queue() for _ in range(servers)] if batched else []
+    render_procs, gpu_procs = [], []
+    if batched:                           # A3/A4/A5: render workers + one batching GPU process per server
+        for s in range(servers):
+            dev = f"{a.device}:{s}" if (servers > 1 and a.device == "cuda") else a.device
+            render_procs += [ctx.Process(target=render_main, daemon=True,
+                                         args=(s * a.workers + w, req_qs[s], img_qs[s], ready_q, a.preprocess,
+                                               not a.no_normalize))
+                             for w in range(a.workers)]
+            gpu_procs.append(ctx.Process(target=gpu_batch_main, daemon=True,
+                                         args=(s, img_qs[s], res_q, ready_q, a.model, dev, a.threads,
+                                               a.batch_window, a.max_batch, a.fp16)))
     else:                                 # B0 / A1 / A2: each worker renders and runs the CNN
-        procs = [ctx.Process(target=server_main, daemon=True,
-                             args=(w, req_q, res_q, ready_q, a.model, a.device, a.threads, not a.no_normalize,
-                                   a.preprocess, a.fp16))
-                 for w in range(a.workers)]
-        all_procs = procs
+        render_procs = [ctx.Process(target=server_main, daemon=True,
+                                    args=(w, req_qs[0], res_q, ready_q, a.model, a.device, a.threads,
+                                          not a.no_normalize, a.preprocess, a.fp16))
+                        for w in range(a.workers)]
+    all_procs = render_procs + gpu_procs
     for p in all_procs:
         p.start()
     for _ in all_procs:
@@ -301,12 +310,12 @@ def run_once(a, pool, schedule):
         gpu.start()
 
     t0 = time.perf_counter() + 0.5
-    for rid, (t, _child, did, nvis) in enumerate(schedule):
+    for rid, (t, child, did, nvis) in enumerate(schedule):
         delay = t0 + t - time.perf_counter()
         if delay > 0:
             time.sleep(delay)
         t_sent[rid] = time.perf_counter()
-        req_q.put((rid, pool[did][1][:nvis]))
+        req_qs[child % servers].put((rid, pool[did][1][:nvis]))
 
     drain_end = time.perf_counter() + a.drain_timeout
     while received[0] < n and time.perf_counter() < drain_end:
@@ -314,23 +323,26 @@ def run_once(a, pool, schedule):
     stop.set()
     collector.join()
     gpu_util = gpu.stop() if gpu else None
-    try:                                  # an overloaded server leaves a backlog: drop it
-        while True:
-            req_q.get_nowait()
-    except queue_mod.Empty:
-        pass
-    for _ in procs:
-        req_q.put(None)
-    for p in procs:
+    for q in req_qs:                      # an overloaded server leaves a backlog: drop it
+        try:
+            while True:
+                q.get_nowait()
+        except queue_mod.Empty:
+            pass
+    for s in range(servers):
+        for _ in range(a.workers):
+            req_qs[s].put(None)
+    for p in render_procs:
         p.join(timeout=5)
         if p.is_alive():
             p.terminate()
-    if batched:                           # render workers are done: stop the GPU process
-        img_q.put(None)
-        gpu_proc.join(timeout=5)
-        if gpu_proc.is_alive():
-            gpu_proc.terminate()
-    for q in (req_q, res_q, ready_q) + ((img_q,) if batched else ()):   # don't block at exit on unread data
+    for q in img_qs:                      # render workers are done: stop the GPU processes
+        q.put(None)
+    for p in gpu_procs:
+        p.join(timeout=5)
+        if p.is_alive():
+            p.terminate()
+    for q in [res_q, ready_q] + req_qs + img_qs:   # don't block at exit on data nobody will read
         q.cancel_join_thread()
         q.close()
 
@@ -432,9 +444,18 @@ def main():
                         "--workers then sets the number of render processes")
     p.add_argument("--max-batch", type=int, default=256, help="A3/A4: largest batch per CNN call")
     p.add_argument("--fp16", action="store_true", help="A4: run the CNN in half precision (GPU)")
+    p.add_argument("--gpus", type=int, default=1,
+                   help="A5: number of batching servers, one per GPU (cuda:0, cuda:1, ...); children are split "
+                        "by child %% gpus; --workers render processes per server")
     a = p.parse_args()
     if a.fp16 and not a.device.startswith("cuda"):
         p.error("--fp16 needs --device cuda")
+    if a.gpus > 1:
+        if a.batch_window <= 0 or a.device != "cuda":
+            p.error("--gpus > 1 (A5) needs --device cuda and --batch-window > 0")
+        import torch
+        if torch.cuda.device_count() < a.gpus:
+            p.error(f"--gpus {a.gpus} but only {torch.cuda.device_count()} GPU(s) visible")
 
     RESULTS.mkdir(parents=True, exist_ok=True)
     (RESULTS / "requests").mkdir(exist_ok=True)
