@@ -7,8 +7,12 @@
 //   forward()        = the QuickDraw CNN (conv 5x5 -> pool -> conv 5x5 -> pool -> 3 dense layers)
 //   judge()          = game_server.judge, with the thresholds exported to words.json
 // The weights (model.bin, float32) and word lists come from make_static.py.
+// It also keeps the live HPC panel's numbers (/api/stats, stats.html), and runs inside the
+// classroom simulator's Web Workers (hpc_worker.js), where there is no page and no fetch to answer.
 (() => {
   'use strict';
+  const G = typeof window !== 'undefined' ? window : self;      // a page, or a Web Worker
+  const PAGE = typeof document !== 'undefined';
 
   // ------------------------------------------------------------------ loading
   let M = null, W = null;                      // model layers, word lists
@@ -23,7 +27,7 @@
       const l = meta.layers[name], n = l.shape.reduce((a, b) => a * b, 1);
       return all.subarray(l.offset, l.offset + n);
     };
-    M = { categories: meta.categories,
+    M = { name: meta.model, categories: meta.categories,
           conv1: layer('conv1'), conv2: layer('conv2'),
           fc1w: layer('fc1.weight'), fc1b: layer('fc1.bias'),
           fc2w: layer('fc2.weight'), fc2b: layer('fc2.bias'),
@@ -63,7 +67,7 @@
     const pts = points.map(p => [roundHalfEven((p[0] - minX) * k + offX), roundHalfEven((p[1] - minY) * k + offY)]);
 
     if (!canvas) {
-      canvas = document.createElement('canvas');
+      canvas = PAGE ? document.createElement('canvas') : new OffscreenCanvas(SIZE, SIZE);
       canvas.width = canvas.height = SIZE;
       ctx = canvas.getContext('2d', { willReadFrequently: true });
     }
@@ -235,9 +239,80 @@
     return { rank: scores.findIndex(s => s.name === name && s.score === score) + 1, scores: scores.slice(0, 10) };
   }
 
+  // ------------------------------------------------------------------ the live HPC panel (/api/stats)
+  // game_server.Stats for a page with no server: the guesses made in this browser, from the game
+  // (in any tab: they reach the panel's tab over a BroadcastChannel) and from the simulated class
+  // (classroom.js). Same numbers and shape as the server's /api/stats, so stats.html is unchanged.
+  const Hpc = (() => {
+    const WINDOW = 10, HISTORY = 60;                 // seconds: headline numbers, charts
+    let events = [];                                 // {t, player, wait, render, cnn, rtt}
+    const players = new Map();                       // player -> last seen (s)
+    let total = 0;
+    const started = Date.now() / 1000;
+    const chan = PAGE && 'BroadcastChannel' in G ? new BroadcastChannel('dal-hpc') : null;
+
+    function trim(now) {
+      let k = 0;
+      while (k < events.length && events[k].t < now - HISTORY) k++;
+      if (k) events = events.slice(k);
+      for (const [p, t] of players) if (t < now - WINDOW) players.delete(p);
+    }
+    function add(e) {
+      events.push(e);
+      if (e.player) players.set(e.player, e.t);
+      total++;
+    }
+    // rtt: the full round trip the player saw (the game sends the previous one with each request).
+    function record(player, wait, render, cnn, rtt, share = true) {
+      const e = { t: Date.now() / 1000, player: player ? String(player).slice(0, 40) : '',
+                  wait: +wait || 0, render: +render || 0, cnn: +cnn || 0,
+                  rtt: rtt > 0 && rtt < 60000 ? +rtt : null };
+      add(e);
+      if (share && chan) chan.postMessage(e);
+    }
+    if (chan) chan.onmessage = m => { if (m.data && typeof m.data.t === 'number') add(m.data); };
+
+    // numpy.percentile (linear interpolation), rounded to 0.1 like the server.
+    function pct(v, q) {
+      if (!v.length) return null;
+      const a = Float64Array.from(v).sort(), i = (a.length - 1) * q / 100, lo = Math.floor(i);
+      const x = lo + 1 < a.length ? a[lo] + (a[lo + 1] - a[lo]) * (i - lo) : a[lo];
+      return Math.round(x * 10) / 10;
+    }
+    function snapshot() {
+      const now = Date.now() / 1000;
+      trim(now);
+      const recent = events.filter(e => e.t >= now - WINDOW);
+      const rtt = recent.filter(e => e.rtt != null).map(e => e.rtt);
+      const buckets = Array.from({ length: HISTORY }, () => ({ n: 0, rtt: [] }));
+      for (const e of events) {                      // second k ago -> bucket HISTORY - k (oldest first)
+        const k = Math.ceil(now - e.t), b = buckets[HISTORY - k];
+        if (!b) continue;
+        b.n++;
+        if (e.rtt != null) b.rtt.push(e.rtt);
+      }
+      const mean = f => recent.length ? Math.round(100 * recent.reduce((s, e) => s + e[f], 0) / recent.length) / 100 : null;
+      const cores = (G.navigator && navigator.hardwareConcurrency) || '?';
+      return {
+        players: players.size, total, uptime_s: Math.round(now - started),
+        gps: Math.round(10 * recent.length / WINDOW) / 10,
+        rtt_p50: pct(rtt, 50), rtt_p95: pct(rtt, 95),
+        within_200: rtt.length ? Math.round(1000 * rtt.filter(r => r <= 200).length / rtt.length) / 10 : null,
+        server_p95: pct(recent.map(e => e.wait + e.render + e.cnn), 95),
+        wait_ms: mean('wait'), render_ms: mean('render'), cnn_ms: mean('cnn'),
+        series: buckets.map((b, i) => ({ t: i - HISTORY + 1, gps: b.n, rtt_p95: pct(b.rtt, 95) })),
+        window_s: WINDOW,
+        info: { model: M ? M.name : 'loading…', device: `this browser (${cores} CPU threads)`,
+                server: 'no server: the AI runs on each player’s device' },
+      };
+    }
+    return { record, snapshot };
+  })();
+
   async function api(path, query, body) {
     if (path === '/api/leaderboard') return { scores: loadScores().slice(0, 10) };
     if (path === '/api/score') return addScore(body.name, body.score);
+    if (path === '/api/stats') return Hpc.snapshot();
     await ready;
     if (path === '/api/words') {
       const mode = query.get('mode') === 'all' ? 'all' : 'easy';
@@ -247,6 +322,7 @@
     if (path === '/api/guess' || path === '/api/judge') {
       const mode = body.mode === 'easy' ? 'easy' : 'all';
       const { ranked, render_ms, cnn_ms } = rank(readPoints(body), mode);
+      Hpc.record(body.player, 0, render_ms, cnn_ms, body.rtt_ms);   // no queue: this device serves only itself
       if (path === '/api/guess') return { guesses: top3(ranked), render_ms: r2(render_ms), cnn_ms: r2(cnn_ms) };
       const [verdict, rk, p] = judge(ranked, body.target);
       return { verdict, rank: rk, p: r3(p), render_ms: r2(render_ms), cnn_ms: r2(cnn_ms),
@@ -254,6 +330,11 @@
     }
     return null;
   }
+
+  // For tests (docs/parity check) and the classroom simulator: the same steps without the game around them.
+  G.DrawLearnEngine = { ready, renderBitmap, rank, judge: (ranked, target) => judge(ranked, target),
+                        record: Hpc.record };
+  if (!PAGE) return;                           // a Web Worker: nothing to answer
 
   const netFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
@@ -266,7 +347,4 @@
     if (out === null) return new Response('{"error": "not found"}', { status: 404, headers: { 'Content-Type': 'application/json' } });
     return new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json' } });
   };
-
-  // For tests (docs/parity check): the same steps without the game around them.
-  window.DrawLearnEngine = { ready, renderBitmap, rank, judge: (ranked, target) => judge(ranked, target) };
 })();

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HPC Live Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f4f3ef;
+    --surface-1: #fcfcfb;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #77766f;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11, 11, 11, 0.10);
+    --series-1: #2a78d6;
+    --good: #0ca30c;
+    --good-text: #006300;
+    --critical: #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #111110;
+      --surface-1: #1a1a19;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #8e8d86;
+      --grid: #2c2c2a;
+      --axis: #383835;
+      --border: rgba(255, 255, 255, 0.10);
+      --series-1: #3987e5;
+      --good: #0ca30c;
+      --good-text: #0ca30c;
+      --critical: #e66767;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #111110; --surface-1: #1a1a19; --text-primary: #f0efec; --text-secondary: #c3c2b7;
+    --text-muted: #8e8d86; --grid: #2c2c2a; --axis: #383835; --border: rgba(255, 255, 255, 0.10);
+    --series-1: #3987e5; --good: #0ca30c; --good-text: #0ca30c; --critical: #e66767;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text-primary); font: 15px/1.45 Nunito, system-ui, sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 32px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  h1 { font: 700 28px Fredoka, sans-serif; margin: 0; }
+  h1 small { font: 500 16px Nunito, sans-serif; color: var(--text-secondary); margin-left: 8px; }
+  .live { display: inline-flex; align-items: center; gap: 8px; color: var(--text-secondary); font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--good); }
+  .dot.off { background: var(--critical); }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .card { background: var(--surface-1); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border); padding: 16px; min-width: 0; }
+  .label { color: var(--text-secondary); font-weight: 600; font-size: 14px; }
+  .big { font: 600 44px Fredoka, sans-serif; line-height: 1.1; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .big .unit { font-size: 18px; color: var(--text-secondary); margin-left: 4px; }
+  .sub { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; margin-top: 6px; }
+  .status.good { color: var(--good-text); } .status.bad { color: var(--critical); }
+  .status i { font-style: normal; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 12px; }
+  .status.good i { background: var(--good); } .status.bad i { background: var(--critical); }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .chart h2 { font: 600 17px Fredoka, sans-serif; margin: 0 0 2px; }
+  .chart .sub { margin: 0 0 8px; }
+  .plot { position: relative; }
+  svg { display: block; width: 100%; height: 200px; overflow: visible; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface-1); color: var(--text-primary); box-shadow: 0 2px 8px rgba(0,0,0,.15), inset 0 0 0 1px var(--border);
+    border-radius: 8px; padding: 6px 9px; font-size: 13px; white-space: nowrap; transform: translate(-50%, -110%); display: none; font-variant-numeric: tabular-nums; }
+  .breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .breakdown div { font-variant-numeric: tabular-nums; }
+  .breakdown b { display: block; font: 600 22px Fredoka, sans-serif; }
+  .bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .info { color: var(--text-secondary); font-size: 14px; }
+  .info code { background: var(--page); padding: 1px 5px; border-radius: 5px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  details summary { cursor: pointer; color: var(--text-secondary); font-weight: 600; margin-top: 12px; }
+  th, td { text-align: right; padding: 3px 8px; border-bottom: 1px solid var(--grid); }
+  th:first-child, td:first-child { text-align: left; }
+  @media (max-width: 860px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .charts, .bottom { grid-template-columns: 1fr; } }
+  @media (max-width: 420px) { .big { font-size: 36px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>HPC live <small>Draw &amp; Learn on this device</small></h1>
+    <span class="live"><span class="dot" id="dot"></span><span id="live">connecting…</span></span>
+  </header>
+
+  <section class="tiles">
+    <div class="card">
+      <div class="label">Players drawing now</div>
+      <div class="big" id="players">–</div>
+      <div class="sub">seen in the last 10 s (your games + the virtual class)</div>
+    </div>
+    <div class="card">
+      <div class="label">Guesses per second</div>
+      <div class="big" id="gps">–</div>
+      <div class="sub">each child asks every 200 ms while drawing</div>
+    </div>
+    <div class="card">
+      <div class="label">Response time (p95)</div>
+      <div class="big"><span id="p95">–</span><span class="unit">ms</span></div>
+      <div class="status" id="p95status"></div>
+    </div>
+    <div class="card">
+      <div class="label">Answered within 200 ms</div>
+      <div class="big"><span id="within">–</span><span class="unit">%</span></div>
+      <div class="sub" id="p50">median – ms</div>
+    </div>
+  </section>
+
+  <section class="charts">
+    <div class="card chart">
+      <h2>Guesses per second</h2>
+      <div class="sub">last 60 seconds</div>
+      <div class="plot"><svg id="c-gps" role="img" aria-label="Guesses per second over the last 60 seconds"></svg><div class="tip" id="t-gps"></div></div>
+    </div>
+    <div class="card chart">
+      <h2>Response time, p95 (ms)</h2>
+      <div class="sub">last 60 seconds · dashed line = 200 ms deadline</div>
+      <div class="plot"><svg id="c-rtt" role="img" aria-label="95th percentile response time over the last 60 seconds"></svg><div class="tip" id="t-rtt"></div></div>
+    </div>
+  </section>
+
+  <section class="bottom">
+    <div class="card">
+      <div class="label">Where the time goes (average per guess, last 10 s)</div>
+      <div class="breakdown">
+        <div><span class="label">Waiting</span><b id="wait">–</b><span class="sub">ms, queue for a free worker</span></div>
+        <div><span class="label">Drawing</span><b id="render">–</b><span class="sub">ms, strokes → 28×28</span></div>
+        <div><span class="label">CNN</span><b id="cnn">–</b><span class="sub">ms, the model</span></div>
+      </div>
+      <div class="sub" style="margin-top:10px">When "waiting" grows, guesses are queueing: the server needs more workers, a GPU or batching (configs A1–A5).</div>
+    </div>
+    <div class="card info">
+      <div class="label">This device</div>
+      <p id="info" style="margin:6px 0">–</p>
+      <p style="margin:6px 0">Total guesses <b id="total">–</b> · up <span id="uptime">–</span></p>
+      <p style="margin:6px 0">Online there is no game server: each player's browser runs the AI, so this panel shows the guesses made on this device, by you in the game (any tab) and by the virtual class above. For the shared classroom server, run game_server.py and open /stats.</p>
+    </div>
+  </section>
+
+  <details>
+    <summary>Show the last 60 seconds as a table</summary>
+    <div class="card" style="margin-top:8px; max-height: 260px; overflow:auto">
+      <table><thead><tr><th>Seconds ago</th><th>Guesses</th><th>p95 response (ms)</th></tr></thead><tbody id="table"></tbody></table>
+    </div>
+  </details>
+</div>
+
+<script src="engine.js"></script>
+<script src="classroom.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const DEADLINE = 200;
+  let last = null;
+
+  function fmt(v, d = 0) { return v == null ? '–' : Number(v).toFixed(d); }
+  function dur(s) { const m = Math.floor(s / 60); return m ? `${m} min ${s % 60} s` : `${s} s`; }
+
+  // One-series line chart: thin 2px line, recessive grid, crosshair + tooltip on hover.
+  function lineChart(svg, tip, points, opts) {
+    const W = svg.clientWidth || 500, H = 200, L = 40, R = 12, T = 10, B = 26;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const vals = points.map(p => p.v).filter(v => v != null);
+    let ymax = Math.max(opts.minMax || 1, ...vals, opts.ref || 0) * 1.15;
+    const step = niceStep(ymax / 4); ymax = Math.ceil(ymax / step) * step;
+    const x = i => L + (W - L - R) * i / (points.length - 1);
+    const y = v => T + (H - T - B) * (1 - v / ymax);
+    const css = n => `var(${n})`;
+    let g = '';
+    for (let v = 0; v <= ymax + 1e-9; v += step) {
+      g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${css(v === 0 ? '--axis' : '--grid')}" stroke-width="1"/>`;
+      g += `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="${css('--text-muted')}">${Math.round(v)}</text>`;
+    }
+    [0, 15, 30, 45, 59].forEach(i => {
+      g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="${css('--text-muted')}">${i === 59 ? 'now' : `-${59 - i}s`}</text>`;
+    });
+    if (opts.ref) {
+      g += `<line x1="${L}" x2="${W - R}" y1="${y(opts.ref)}" y2="${y(opts.ref)}" stroke="${css('--critical')}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+      g += `<text x="${W - R}" y="${y(opts.ref) - 5}" text-anchor="end" font-size="11" fill="${css('--text-secondary')}">200 ms deadline</text>`;
+    }
+    let d = '', pen = false;
+    points.forEach((p, i) => {
+      if (p.v == null) { pen = false; return; }
+      d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`; pen = true;
+    });
+    g += `<path d="${d}" fill="none" stroke="${css('--series-1')}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    g += `<line class="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="${css('--axis')}" stroke-width="1" visibility="hidden"/>`;
+    g += `<circle class="mk" r="4.5" fill="${css('--series-1')}" stroke="${css('--surface-1')}" stroke-width="2" visibility="hidden"/>`;
+    g += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>`;
+    svg.innerHTML = g;
+    const rect = svg.querySelector('rect'), xh = svg.querySelector('.xh'), mk = svg.querySelector('.mk');
+    const show = e => {
+      const bb = svg.getBoundingClientRect(), px = (e.clientX - bb.left) * W / bb.width;
+      const i = Math.max(0, Math.min(points.length - 1, Math.round((px - L) / (W - L - R) * (points.length - 1))));
+      const p = points[i];
+      xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.setAttribute('visibility', 'visible');
+      if (p.v != null) { mk.setAttribute('cx', x(i)); mk.setAttribute('cy', y(p.v)); mk.setAttribute('visibility', 'visible'); }
+      else mk.setAttribute('visibility', 'hidden');
+      tip.style.display = 'block';
+      tip.style.left = (x(i) * bb.width / W) + 'px';
+      tip.style.top = ((p.v != null ? y(p.v) : T + 20) * bb.height / H) + 'px';
+      tip.textContent = `${59 - i === 0 ? 'now' : (59 - i) + ' s ago'} · ${p.v == null ? 'no data' : opts.label(p.v)}`;
+    };
+    const hide = () => { xh.setAttribute('visibility', 'hidden'); mk.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; };
+    rect.addEventListener('pointermove', show); rect.addEventListener('pointerleave', hide);
+  }
+  function niceStep(raw) {
+    const p = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1e-9))));
+    const f = raw / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  }
+
+  function render(s) {
+    $('players').textContent = s.players;
+    $('gps').textContent = fmt(s.gps, 1);
+    $('p95').textContent = fmt(s.rtt_p95);
+    $('within').textContent = fmt(s.within_200, 1);
+    $('p50').textContent = `median ${fmt(s.rtt_p50)} ms`;
+    const st = $('p95status');
+    if (s.rtt_p95 == null) { st.className = 'status'; st.textContent = 'no players yet'; }
+    else if (s.rtt_p95 <= DEADLINE) { st.className = 'status good'; st.innerHTML = '<i>✓</i>Meets the 200 ms deadline'; }
+    else { st.className = 'status bad'; st.innerHTML = '<i>!</i>Over the 200 ms deadline'; }
+    $('wait').textContent = fmt(s.wait_ms, 1);
+    $('render').textContent = fmt(s.render_ms, 1);
+    $('cnn').textContent = fmt(s.cnn_ms, 1);
+    $('total').textContent = s.total.toLocaleString();
+    $('uptime').textContent = dur(s.uptime_s);
+    $('info').innerHTML = `Model <code>${s.info.model}</code> on <code>${s.info.device}</code> · ${s.info.server}`;
+    lineChart($('c-gps'), $('t-gps'), s.series.map(p => ({ v: p.gps })), { minMax: 5, label: v => `${v} guesses` });
+    lineChart($('c-rtt'), $('t-rtt'), s.series.map(p => ({ v: p.rtt_p95 })), { minMax: 50, ref: DEADLINE, label: v => `${Math.round(v)} ms` });
+    $('table').innerHTML = s.series.slice().reverse().map(p =>
+      `<tr><td>${-p.t === 0 ? 'now' : -p.t}</td><td>${p.gps}</td><td>${p.rtt_p95 == null ? '–' : Math.round(p.rtt_p95)}</td></tr>`).join('');
+  }
+
+  async function poll() {
+    try {
+      const r = await fetch('/api/stats', { cache: 'no-store' });
+      last = await r.json();
+      render(last);
+      $('dot').className = 'dot'; $('live').textContent = 'live · updates every second';
+    } catch (e) {
+      $('dot').className = 'dot off'; $('live').textContent = 'the AI could not load';
+    }
+  }
+  poll();
+  setInterval(poll, 1000);
+  window.addEventListener('resize', () => last && render(last));
+})();
+</script>
+</body>
+</html>

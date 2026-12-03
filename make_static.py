@@ -7,8 +7,10 @@ uses, so the online game recognises and judges drawings exactly like the server.
   python make_static.py            # writes docs/
   python -m http.server -d docs    # try it at http://localhost:8000
 
-What the online version leaves out: the live HPC panel (/stats) and the shared class
-leaderboard need the server, so the leaderboard online is kept per device.
+Online there is no server, so two things work per device: the leaderboard (best scores in
+this browser) and the live HPC panel (stats.html), which shows the guesses made in this browser
+and can put a whole virtual class on this device's CPU cores (game/classroom.js) to compare one
+worker with all of them, like configs B0 and A1.
 """
 import argparse
 import json
@@ -17,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from dal_common import ROOT, default_model, load_model
+from dal_common import ROOT, SKETCH_DIR, default_model, load_model, load_sketch_split, strokes3_to_points
 from game_server import (ALMOST_P, CLOSE_POINTS, DECOYS, EASY_WORDS, GAME_DIR, MIN_P, SCRIBBLE_P,
                          WORD_LIST)
 
@@ -59,6 +61,56 @@ def export_words(categories, out):
     return easy
 
 
+# Drawings the online classroom simulator replays (same source and canvas as game_load.py).
+REPLAY_WORDS = ["airplane", "apple", "car", "cat", "fish", "house", "star", "sun", "tree", "umbrella"]
+REPLAY_PER_WORD = 25
+REPLAY_FILE = GAME_DIR / "replay_drawings.json"
+
+
+def export_replay(out):
+    """Rebuild game/replay_drawings.json from the stroke files if they are here, then copy it."""
+    if all((SKETCH_DIR / f"{w}.npz").exists() for w in REPLAY_WORDS):
+        drawings = [{"word": w, "points": strokes3_to_points(d).tolist()}
+                    for w in REPLAY_WORDS for d in load_sketch_split(w, "test")[:REPLAY_PER_WORD]]
+        REPLAY_FILE.write_text(json.dumps({
+            "source": "Quick, Draw! dataset (Google, CC BY 4.0), Sketch-RNN test split: the first "
+                      f"{REPLAY_PER_WORD} drawings of each word, as strokes3_to_points() in dal_common.py "
+                      "places them on the 640x480 canvas",
+            "drawings": drawings}, separators=(",", ":")))
+    elif not REPLAY_FILE.exists():
+        raise SystemExit(f"No {REPLAY_FILE.name} and no stroke files in {SKETCH_DIR}. "
+                         "Run: python download_data.py --what sketch --categories game")
+    shutil.copy(REPLAY_FILE, out / REPLAY_FILE.name)
+
+
+def export_stats_page(out):
+    """The live HPC panel, answered by engine.js on this device, plus the classroom simulator."""
+    page = (GAME_DIR / "stats.html").read_text()
+    main_script = "<script>\n(() => {"
+    if main_script not in page:
+        raise SystemExit("game/stats.html changed: cannot find where to load engine.js")
+    page = page.replace(main_script, '<script src="engine.js"></script>\n<script src="classroom.js"></script>\n'
+                        + main_script, 1)
+    for old, new in [("<small>Draw &amp; Learn game server</small>", "<small>Draw &amp; Learn on this device</small>"),
+                     ("seen in the last 10 s", "seen in the last 10 s (your games + the virtual class)"),
+                     ("Where the server time goes (average per guess, last 10 s)",
+                      "Where the time goes (average per guess, last 10 s)"),
+                     ("ms, queue for the model", "ms, queue for a free worker"),
+                     ('<div class="label">Server</div>', '<div class="label">This device</div>'),
+                     ("Response time = full round trip measured in each player's browser, the same latency "
+                      "the classroom benchmark measures against the 200 ms deadline.",
+                      "Online there is no game server: each player's browser runs the AI, so this panel shows "
+                      "the guesses made on this device, by you in the game (any tab) and by the virtual class above. "
+                      "For the shared classroom server, run game_server.py and open /stats."),
+                     ("'server not reachable'", "'the AI could not load'")]:
+        if old not in page:
+            raise SystemExit(f"game/stats.html changed: cannot find {old!r}")
+        page = page.replace(old, new)
+    (out / "stats.html").write_text(page)
+    for name in ("classroom.js", "hpc_worker.js"):
+        shutil.copy(GAME_DIR / name, out / name)
+
+
 def export_page(out):
     page = (GAME_DIR / "index.html").read_text()
     main_script = "<script>\n(() => {"
@@ -68,6 +120,7 @@ def export_page(out):
     # No server here: the AI runs on the player's device and the leaderboard stays in this browser.
     for old, new in [("<h3>Class leaderboard</h3>", "<h3>Best scores on this device</h3>"),
                      ("ms (server ${", "ms (AI on this device ${"),
+                     ('<a href="stats"', '<a href="stats.html"'),
                      ("alert('Cannot reach the game server.')",
                       "alert('Could not load the AI model. Check your internet connection and reload the page.')")]:
         if old not in page:
@@ -88,6 +141,8 @@ def main():
     categories = export_model(a.model, out)
     easy = export_words(categories, out)
     export_page(out)
+    export_stats_page(out)
+    export_replay(out)
     size = sum(f.stat().st_size for f in out.iterdir() if f.is_file())
     print(f"{out}: {len(categories)} words in the model, {len(easy)} easy words, {size / 1e6:.1f} MB")
 

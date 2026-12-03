@@ -8,6 +8,7 @@ Final project for the course *Arsitektur dan Infrastruktur Berkinerja Tinggi* (H
 |---|---|
 | Final model | `models/quickdraw_345_final.pt`: 345 words. 51.6% top-1 / 71.6% top-3 on 690,000 validation bitmaps; **47.3% / 67.4% on 69,000 real test drawings through the app's recognition path** (the original app's drawing step: 1.8%) |
 | Play online | **https://auroracinditaa.github.io/Arsitektur-dan-Infrastruktur-Berkinerja-Tinggi-Final-Project-Draw-and-Learn/** (no install; the AI runs in your browser) |
+| HPC panel online | **https://auroracinditaa.github.io/Arsitektur-dan-Infrastruktur-Berkinerja-Tinggi-Final-Project-Draw-and-Learn/stats.html**: live numbers for this device, plus a virtual class on its CPU cores (1 worker vs all, like B0 vs A1) |
 | Game | `python game_server.py` → http://localhost:8000 (live HPC panel at `/stats`) |
 | Benchmark | `python classroom_bench.py --config B0 ...` (configs B0–A5 below) |
 
@@ -33,6 +34,7 @@ The rest of this README is the project's working notes: every configuration (B0�
 | `notebooks/week1_aurora_colab.ipynb` | Colab notebook: setup → download → train → accuracy → B0 smoke test | Aurora |
 | `game_server.py` + `game/index.html` | The Week 3 game: draw the word, the AI guesses live, points + class leaderboard | Demo day |
 | `make_static.py` + `game/engine.js` → `docs/` | The online version on GitHub Pages: the same game with the CNN running in the player's browser | After changing the game or the model |
+| `game/classroom.js` + `game/hpc_worker.js` + `game/replay_drawings.json` | The online HPC panel's classroom simulator: virtual children on Web Workers (one per CPU core) | Demo day, online |
 | `game/stats.html` (`/stats`) + `game_load.py` | Live HPC panel for the demo (players, guesses/s, response time vs 200 ms) and a virtual class that drives it | Demo day |
 | `game_words.py` | Measures every easy word with the game's rules and keeps the ones the model recognises well → `game/word_list.json` | Aurora, after each new model |
 
@@ -76,7 +78,8 @@ python -m http.server -d docs      # try it at http://localhost:8000, then commi
 ```
 
 - **Same answers as the server.** The browser draws the 28×28 image the way `dal_common.render_bitmap` does (OpenCV's anti-aliased 13 px line matches a 15.25 px canvas line). On 275 real test drawings (10 words + scribbles), the browser and Python agree on the top guess for 260 (94.5%) and on the Finish verdict for 266 (96.7%); the mean pixel difference is 0.6/255. Where they differ the drawing is borderline, and accuracy is the same (the browser was right on 2 drawings Python missed and wrong on 4 Python got).
-- **What it leaves out:** the live HPC panel (`/stats`), the guess log and the shared class leaderboard need the server. Online, the best scores are kept per device. For the classroom demo and the HPC measurements, use `game_server.py`.
+- **Online HPC panel (`stats.html`).** The same panel as the server's `/stats`, answered by `engine.js` on the device: it shows the guesses made in this browser (the game in any tab reaches the panel over a `BroadcastChannel`). Because one browser is only one player, it can also **simulate a class on this device**: `classroom.js` runs N virtual children with `game_load.py`'s rules (real Quick, Draw! test drawings from `replay_drawings.json`, 300 px/s, a guess every 200 ms, waiting for each answer) and sends their guesses to Web Workers (`hpc_worker.js`), each a CPU core running the same recognition steps. One worker answers one guess at a time (like B0); more workers answer in parallel (like A1). Each run has a 5 s warm-up and 20 s measured, and lands in a results table. First run on the M2 laptop (8 threads, Chrome), 100 virtual children: 1 worker 154 guesses/s, p95 608 ms, 0% within 200 ms (the queue grows); 7 workers 422 guesses/s, p95 18.6 ms, 100% within 200 ms. In the browser a guess takes about 5–10 ms (slower than Python), so the queue appears at smaller classes than on the server. These are demo numbers for whichever device opens the page; the report's numbers come from `classroom_bench.py`.
+- **What it leaves out:** the guess log and the shared class leaderboard need the server. Online, the best scores are kept per device. For the classroom measurements, use `game_server.py` and `classroom_bench.py`.
 - `Dockerfile` and `render.yaml` package the full server for a container host (Render); not used for the public link because those hosts need a payment card.
 
 The upstream repo is not copied here. The notebook clones it into `third_party/QuickDraw`, and the model class is imported from it unchanged.
