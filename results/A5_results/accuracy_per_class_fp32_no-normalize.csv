@@ -1,0 +1,346 @@
+category,top1,top3
+aircraft carrier,0.032,0.158
+airplane,0.528,0.738
+alarm clock,0.482,0.648
+ambulance,0.198,0.568
+angel,0.558,0.746
+animal migration,0.11,0.2
+ant,0.262,0.382
+anvil,0.522,0.746
+apple,0.856,0.936
+arm,0.04,0.132
+asparagus,0.194,0.36
+axe,0.442,0.692
+backpack,0.19,0.356
+banana,0.542,0.832
+bandage,0.394,0.58
+barn,0.446,0.72
+baseball,0.604,0.734
+baseball bat,0.468,0.678
+basket,0.514,0.762
+basketball,0.462,0.806
+bat,0.358,0.56
+bathtub,0.266,0.48
+beach,0.02,0.066
+bear,0.062,0.49
+beard,0.314,0.574
+bed,0.24,0.524
+bee,0.57,0.756
+belt,0.45,0.622
+bench,0.384,0.696
+bicycle,0.724,0.872
+binoculars,0.46,0.656
+bird,0.016,0.282
+birthday cake,0.292,0.808
+blackberry,0.26,0.568
+blueberry,0.19,0.504
+book,0.326,0.572
+boomerang,0.472,0.786
+bottlecap,0.134,0.312
+bowtie,0.738,0.828
+bracelet,0.234,0.396
+brain,0.05,0.192
+bread,0.35,0.556
+bridge,0.124,0.386
+broccoli,0.09,0.402
+broom,0.094,0.502
+bucket,0.242,0.786
+bulldozer,0.258,0.508
+bus,0.0,0.144
+bush,0.202,0.402
+butterfly,0.834,0.896
+cactus,0.464,0.652
+cake,0.406,0.744
+calculator,0.616,0.762
+calendar,0.23,0.678
+camel,0.618,0.784
+camera,0.62,0.874
+camouflage,0.002,0.026
+campfire,0.656,0.758
+candle,0.562,0.718
+cannon,0.25,0.39
+canoe,0.588,0.714
+car,0.746,0.85
+carrot,0.49,0.644
+castle,0.542,0.782
+cat,0.346,0.52
+ceiling fan,0.624,0.792
+cello,0.702,0.814
+cell phone,0.266,0.572
+chair,0.58,0.686
+chandelier,0.37,0.512
+church,0.406,0.696
+circle,0.94,0.958
+clarinet,0.19,0.47
+clock,0.632,0.772
+cloud,0.56,0.7
+coffee cup,0.192,0.684
+compass,0.17,0.526
+computer,0.638,0.834
+cookie,0.296,0.616
+cooler,0.062,0.234
+couch,0.454,0.636
+cow,0.108,0.442
+crab,0.416,0.59
+crayon,0.076,0.23
+crocodile,0.024,0.088
+crown,0.87,0.916
+cruise ship,0.398,0.682
+cup,0.302,0.76
+diamond,0.614,0.822
+dishwasher,0.332,0.54
+diving board,0.094,0.238
+dog,0.006,0.116
+dolphin,0.214,0.518
+donut,0.796,0.878
+door,0.7,0.792
+dragon,0.0,0.008
+dresser,0.272,0.482
+drill,0.496,0.636
+drums,0.434,0.576
+duck,0.524,0.734
+dumbbell,0.762,0.836
+ear,0.506,0.688
+elbow,0.164,0.344
+elephant,0.19,0.436
+envelope,0.886,0.908
+eraser,0.08,0.172
+eye,0.624,0.77
+eyeglasses,0.692,0.84
+face,0.178,0.702
+fan,0.324,0.642
+feather,0.09,0.3
+fence,0.432,0.684
+finger,0.416,0.556
+fire hydrant,0.266,0.398
+fireplace,0.5,0.672
+firetruck,0.41,0.76
+fish,0.8,0.86
+flamingo,0.578,0.752
+flashlight,0.382,0.536
+flip flops,0.31,0.474
+floor lamp,0.59,0.738
+flower,0.596,0.774
+flying saucer,0.518,0.678
+foot,0.046,0.174
+fork,0.558,0.706
+frog,0.0,0.02
+frying pan,0.732,0.828
+garden,0.118,0.216
+garden hose,0.044,0.236
+giraffe,0.64,0.828
+goatee,0.296,0.594
+golf club,0.356,0.696
+grapes,0.31,0.606
+grass,0.044,0.312
+guitar,0.442,0.838
+hamburger,0.786,0.924
+hammer,0.348,0.706
+hand,0.708,0.794
+harp,0.504,0.71
+hat,0.602,0.756
+headphones,0.924,0.942
+hedgehog,0.192,0.336
+helicopter,0.304,0.576
+helmet,0.538,0.724
+hexagon,0.442,0.752
+hockey puck,0.256,0.46
+hockey stick,0.52,0.8
+horse,0.546,0.72
+hospital,0.47,0.632
+hot air balloon,0.312,0.864
+hot dog,0.3,0.692
+hot tub,0.178,0.492
+hourglass,0.616,0.802
+house,0.698,0.89
+house plant,0.686,0.822
+hurricane,0.228,0.642
+ice cream,0.636,0.78
+jacket,0.462,0.898
+jail,0.648,0.832
+kangaroo,0.22,0.376
+key,0.184,0.434
+keyboard,0.278,0.518
+knee,0.114,0.258
+knife,0.262,0.522
+ladder,0.43,0.63
+lantern,0.22,0.374
+laptop,0.444,0.796
+leaf,0.254,0.394
+leg,0.152,0.444
+light bulb,0.686,0.794
+lighter,0.088,0.33
+lighthouse,0.392,0.558
+lightning,0.488,0.654
+line,0.504,0.636
+lion,0.282,0.402
+lipstick,0.262,0.534
+lobster,0.004,0.04
+lollipop,0.732,0.864
+mailbox,0.62,0.788
+map,0.002,0.074
+marker,0.078,0.26
+matches,0.066,0.146
+megaphone,0.442,0.566
+mermaid,0.384,0.532
+microphone,0.24,0.488
+microwave,0.45,0.812
+monkey,0.054,0.302
+moon,0.562,0.802
+mosquito,0.024,0.142
+motorbike,0.094,0.704
+mountain,0.636,0.83
+mouse,0.006,0.086
+moustache,0.626,0.728
+mouth,0.54,0.726
+mug,0.66,0.828
+mushroom,0.708,0.886
+nail,0.352,0.518
+necklace,0.382,0.652
+nose,0.298,0.486
+ocean,0.418,0.59
+octagon,0.168,0.866
+octopus,0.73,0.828
+onion,0.556,0.788
+oven,0.31,0.632
+owl,0.308,0.54
+paintbrush,0.13,0.362
+paint can,0.422,0.668
+palm tree,0.468,0.77
+panda,0.438,0.66
+pants,0.616,0.864
+paper clip,0.502,0.65
+parachute,0.586,0.778
+parrot,0.06,0.288
+passport,0.158,0.414
+peanut,0.51,0.718
+pear,0.75,0.894
+peas,0.316,0.39
+pencil,0.218,0.476
+penguin,0.444,0.64
+piano,0.204,0.48
+pickup truck,0.522,0.762
+picture frame,0.792,0.89
+pig,0.382,0.496
+pillow,0.206,0.512
+pineapple,0.626,0.812
+pizza,0.548,0.782
+pliers,0.228,0.486
+police car,0.318,0.732
+pond,0.044,0.2
+pool,0.086,0.276
+popsicle,0.672,0.828
+postcard,0.302,0.602
+potato,0.074,0.242
+power outlet,0.356,0.598
+purse,0.512,0.786
+rabbit,0.382,0.522
+raccoon,0.108,0.362
+radio,0.188,0.68
+rain,0.374,0.564
+rainbow,0.73,0.902
+rake,0.55,0.684
+remote control,0.118,0.294
+rhinoceros,0.29,0.46
+rifle,0.298,0.52
+river,0.11,0.27
+roller coaster,0.324,0.51
+rollerskates,0.692,0.794
+sailboat,0.802,0.896
+sandwich,0.362,0.598
+saw,0.46,0.622
+saxophone,0.662,0.832
+school bus,0.448,0.758
+scissors,0.654,0.806
+scorpion,0.352,0.49
+screwdriver,0.416,0.682
+sea turtle,0.28,0.468
+see saw,0.662,0.748
+shark,0.5,0.714
+sheep,0.296,0.562
+shoe,0.216,0.438
+shorts,0.758,0.876
+shovel,0.504,0.686
+sink,0.392,0.618
+skateboard,0.702,0.784
+skull,0.778,0.856
+skyscraper,0.18,0.49
+sleeping bag,0.208,0.362
+smiley face,0.84,0.9
+snail,0.83,0.9
+snake,0.274,0.59
+snorkel,0.456,0.652
+snowflake,0.762,0.852
+snowman,0.836,0.894
+soccer ball,0.134,0.418
+sock,0.528,0.66
+speedboat,0.106,0.26
+spider,0.484,0.706
+spoon,0.608,0.808
+spreadsheet,0.532,0.744
+square,0.794,0.904
+squiggle,0.016,0.278
+squirrel,0.4,0.562
+stairs,0.91,0.92
+star,0.854,0.896
+steak,0.042,0.144
+stereo,0.58,0.74
+stethoscope,0.368,0.642
+stitches,0.404,0.584
+stop sign,0.304,0.652
+stove,0.546,0.682
+strawberry,0.396,0.628
+streetlight,0.4,0.566
+string bean,0.104,0.314
+submarine,0.436,0.692
+suitcase,0.492,0.756
+sun,0.638,0.764
+swan,0.478,0.734
+sweater,0.75,0.922
+swing set,0.704,0.824
+sword,0.63,0.804
+syringe,0.256,0.382
+table,0.51,0.77
+teapot,0.544,0.708
+teddy-bear,0.74,0.836
+telephone,0.086,0.306
+television,0.742,0.858
+tennis racquet,0.706,0.81
+tent,0.522,0.826
+The Eiffel Tower,0.798,0.896
+The Great Wall of China,0.07,0.182
+The Mona Lisa,0.514,0.668
+tiger,0.142,0.518
+toaster,0.15,0.386
+toe,0.18,0.31
+toilet,0.448,0.668
+tooth,0.636,0.768
+toothbrush,0.326,0.468
+toothpaste,0.034,0.12
+tornado,0.424,0.798
+tractor,0.612,0.824
+traffic light,0.578,0.74
+train,0.148,0.426
+tree,0.492,0.746
+triangle,0.82,0.906
+trombone,0.086,0.24
+truck,0.042,0.376
+trumpet,0.246,0.548
+t-shirt,0.596,0.936
+umbrella,0.694,0.858
+underwear,0.478,0.764
+van,0.46,0.776
+vase,0.448,0.718
+violin,0.102,0.768
+washing machine,0.71,0.828
+watermelon,0.332,0.606
+waterslide,0.1,0.266
+whale,0.304,0.592
+wheel,0.478,0.928
+windmill,0.64,0.886
+wine bottle,0.554,0.81
+wine glass,0.868,0.922
+wristwatch,0.452,0.596
+yoga,0.104,0.244
+zebra,0.61,0.788
+zigzag,0.596,0.802
